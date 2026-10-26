@@ -1,12 +1,15 @@
+# =========================================================
+# PURANA FLOW: Excel (products.xlsx) -> products.json -> product pages
+# Ab asli data Supabase me hai, isliye ye AUTOMATIC nahi chalta.
+# Sirf emergency me Actions tab se "Run workflow" dabake manually chalao.
+# (Dhyan: ye chalega to Excel ka data products.json aur pages ko overwrite karega,
+#  Supabase ka nahi. Phir "Rebuild product pages from Supabase" dobara chalana.)
+# =========================================================
 name: Excel to JSON
 
 on:
-  push:
-    paths:
-      - "products.xlsx"
-      - "scripts/updated_data_excel_to_json.py"
-      - "scripts/build_product_pages.py"
-  workflow_dispatch:   # Actions tab se manually bhi chala sakte ho
+  # push wala trigger hata diya (pehle products.xlsx / scripts badalne par chalta tha)
+  workflow_dispatch:   # sirf manual
 
 permissions:
   contents: write
