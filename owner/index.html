@@ -96,6 +96,10 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
     </div>
     <div id="listMsg"></div>
     <div id="productList"></div>
+    <!-- Neeche scroll karne par agle products (ya button dabao) -->
+    <div id="loadMoreBox" hidden style="text-align:center;margin:10px 0 30px">
+        <button class="ghost" id="loadMoreBtn">Aur dikhao</button>
+    </div>
 </section>
 
 <!-- =========================================================
@@ -154,7 +158,7 @@ const CFG = {
     KEY: "sb_publishable_Nu5xwGM8sQEvb7up33N9lw_5yQOx7M-",
     SESSION_KEY: "dmaOwnerSession",
     BATCH_SIZE: 1000,          // Supabase ek baar me max 1000 rows deta hai
-    LIST_LIMIT: 60,            // list me ek baar me itne products dikhte hain (search se baaki)
+    LIST_LIMIT: 60,            // list me ek baar me itne products dikhte hain (neeche scroll par agle itne aur aate hain)
     EXPIRY_SOON_DAYS: 90,      // itne din me expire = peela warning
     SHOP_NAME: "Deepak Medical Agency"
 };
@@ -382,15 +386,35 @@ function matchesFilter(p, f){
     return true;
 }
 
+let visibleCount = CFG.LIST_LIMIT;     // abhi list me kitne products dikh rahe hain
+let moreObserver = null;               // neeche scroll pakadne wala (infinite scroll)
+
+/* Search / filter badalne par phir pehle 60 se shuru */
+function onFilterChange(){
+    visibleCount = CFG.LIST_LIMIT;
+    renderList();
+}
+
+/* "Aur dikhao": agle 60 jodo */
+function showMore(){
+    visibleCount += CFG.LIST_LIMIT;
+    renderList();
+}
+
 function renderList(){
     const q = $("search").value.trim();
     const f = $("filter").value;
     const found = products.filter(p => matchesSearch(p, q) && matchesFilter(p, f));
-    const shown = found.slice(0, CFG.LIST_LIMIT);
+    const shown = found.slice(0, visibleCount);
+    const remaining = found.length - shown.length;
 
-    $("countText").textContent = found.length > shown.length
-        ? `${found.length} mile, pehle ${shown.length} dikha rahe hain (search se chhota karo)`
+    $("countText").textContent = remaining > 0
+        ? `${found.length} mile, ${shown.length} dikha rahe hain`
         : `${found.length} products`;
+
+    // "Aur dikhao" button tabhi jab aur products baaki hon
+    $("loadMoreBox").hidden = remaining <= 0;
+    $("loadMoreBtn").textContent = `Aur ${Math.min(CFG.LIST_LIMIT, remaining)} dikhao (${remaining} baaki)`;
 
     $("productList").innerHTML = shown.map(p => {
         const s = summary.get(p.id) || {};
@@ -409,6 +433,12 @@ function renderList(){
             <div>${chips}</div>
         </div>`;
     }).join("");
+
+    // Agar button abhi bhi screen par hai to agla batch bhi apne aap aaye
+    if(moreObserver && remaining > 0){
+        moreObserver.unobserve($("loadMoreBox"));
+        moreObserver.observe($("loadMoreBox"));
+    }
 }
 
 function showList(){
@@ -790,6 +820,7 @@ async function startApp(){
             return;
         }
         await loadData();
+        visibleCount = CFG.LIST_LIMIT;
         renderList();
     }catch(e){
         if(!session){ showLogin(e.message); return; }
@@ -817,8 +848,17 @@ function setupEvents(){
 
     $("logoutBtn").addEventListener("click", () => { clearSession(); products = []; summary = new Map(); showLogin(); });
 
-    $("search").addEventListener("input", renderList);
-    $("filter").addEventListener("change", renderList);
+    $("search").addEventListener("input", onFilterChange);
+    $("filter").addEventListener("change", onFilterChange);
+
+    // Neeche scroll = agle products (purane browser me sirf button chalega)
+    $("loadMoreBtn").addEventListener("click", showMore);
+    if("IntersectionObserver" in window){
+        moreObserver = new IntersectionObserver(entries => {
+            if(entries[0].isIntersecting) showMore();
+        }, { rootMargin: "0px 0px 200px 0px" });
+        moreObserver.observe($("loadMoreBox"));
+    }
     $("productList").addEventListener("click", e => {
         const card = e.target.closest(".prod");
         if(card) openProduct(Number(card.dataset.id));
