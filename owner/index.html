@@ -92,6 +92,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
             </select>
         </div>
         <div class="muted" id="countText" style="margin-top:6px"></div>
+        <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
     </div>
     <div id="listMsg"></div>
     <div id="productList"></div>
@@ -100,6 +101,21 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 <!-- =========================================================
      3. PRODUCT DETAIL (batches, rates, form)
 ========================================================= -->
+<section id="invoiceView" hidden>
+    <button class="ghost small" id="invBackBtn">← Wapas list</button>
+    <div class="card" style="margin-top:8px">
+        <b>🧾 Invoice match</b>
+        <div class="muted">Invoice no. likho, us bill ki saari batches ka total dikhega. Bill ke total se match karo.</div>
+        <div class="row" style="margin-top:8px">
+            <div><label>Invoice No.</label><input id="inv_no" autocomplete="off"></div>
+            <div><label>Bill ka total amount (₹)</label><input id="inv_total" type="number" step="0.01" inputmode="decimal"></div>
+        </div>
+        <button id="invFindBtn" style="margin-top:8px">Dhundo</button>
+    </div>
+    <div id="invMsg"></div>
+    <div id="invResult"></div>
+</section>
+
 <section id="detailView" hidden>
     <button class="ghost small" id="backBtn">← Wapas list</button>
     <div id="detailMsg"></div>
@@ -121,6 +137,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      6. LIST VIEW     - search, filter, product list
      7. DETAIL VIEW   - ek product ke batches + form
      8. ACTIONS       - batch save/delete, type set, website MRP update, message copy
+     8b. INVOICE MATCH - invoice no. se saari batches jodkar bill total se match
      9. INIT          - page khulte hi shuru
 
    SECURITY: Yahan sirf PUBLISHABLE key hai (public hoti hai).
@@ -195,18 +212,30 @@ function expiryClass(dateStr){
     return "";
 }
 
-/* Discount + scheme ke baad asli purchase rate (database ke formula jaisa, sirf preview ke liye) */
-function calcEffective(purchase, discPct, buy, free){
-    if(purchase === null) return null;
-    let r = purchase * (1 - (discPct || 0) / 100);
-    if(buy > 0 && free > 0) r = r * buy / (buy + free);
-    return Math.round((r + 1e-9) * 100) / 100;     // database ki tarah .5 par upar round
-}
+/* 2 decimal tak round (database ki tarah .5 par upar) */
+function r2(x){ return Math.round((x + 1e-9) * 100) / 100; }
 
-/* Margin % = (sell - asli rate) / sell */
-function calcMargin(sell, effective){
-    if(!(sell > 0) || effective === null) return null;
-    return Math.round((sell - effective) / sell * 1000) / 10;
+/* Bill ka hisaab (database ke formula jaisa, sirf preview ke liye):
+   qty = total maal (free milake), scheme buy+free se billed/free qty nikalta hai.
+   Taxable = billed x rate x (1-disc%)   |   GST = taxable x GST%   |   Total = taxable + GST
+   Net rate (1 unit) = rate x (1-disc%) x scheme x (1+GST%)   -> margin isi se */
+function calcBill(qty, rate, disc, buy, free, gst, sell){
+    if(rate === null) return null;
+    const f = (buy > 0 && free > 0) ? buy / (buy + free) : 1;
+    const d = 1 - (disc || 0) / 100;
+    const g = 1 + (gst || 0) / 100;
+    const q = qty || 0;
+    const taxable = r2(q * rate * d * f);
+    const gstAmt = r2(taxable * (gst || 0) / 100);
+    const netExact = rate * d * f * g;
+    return {
+        billed: Math.round(q * f * 100) / 100,
+        free: Math.round((q - q * f) * 100) / 100,
+        taxable, gstAmt,
+        total: r2(taxable + gstAmt),
+        net: r2(netExact),
+        margin: sell > 0 ? Math.round((sell - netExact) / sell * 1000) / 10 : null
+    };
 }
 
 function showMsg(el, text, type){
@@ -316,20 +345,20 @@ async function checkIsAdmin(){
    5. DATA
 ========================================================= */
 let products = [];          // sab products (public table)
-let summary = new Map();    // product_id -> { drug_type, batch_count, total_qty, min_effective_rate, nearest_expiry }
+let summary = new Map();    // product_id -> { drug_type, batch_count, total_qty, min_net_rate, nearest_expiry }
 let listDirty = false;      // batch badli to wapas list me jaate hi summary dobara laao
 
 async function loadData(){
     const [prods, sums] = await Promise.all([
         apiAll("products?select=id,name,company,price,packing,salt_content,in_stock&order=name.asc"),
-        apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_effective_rate,nearest_expiry&order=product_id.asc")
+        apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry&order=product_id.asc")
     ]);
     products = prods;
     summary = new Map(sums.map(s => [s.product_id, s]));
 }
 
 async function reloadSummary(){
-    const sums = await apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_effective_rate,nearest_expiry&order=product_id.asc");
+    const sums = await apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry&order=product_id.asc");
     summary = new Map(sums.map(s => [s.product_id, s]));
     listDirty = false;
 }
@@ -369,7 +398,7 @@ function renderList(){
         const chips = [
             s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(s.drug_type)}</span>` : "",
             s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">no batch</span>`,
-            s.min_effective_rate != null ? `<span class="chip">buy ${rs(s.min_effective_rate)}</span>` : "",
+            s.min_net_rate != null ? `<span class="chip">net ${rs(s.min_net_rate)}</span>` : "",
             d !== null ? `<span class="chip ${d < 0 ? "bad" : d <= CFG.EXPIRY_SOON_DAYS ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
             p.in_stock === false ? `<span class="chip bad">out of stock</span>` : ""
         ].join("");
@@ -384,6 +413,7 @@ function renderList(){
 
 function showList(){
     $("detailView").hidden = true;
+    $("invoiceView").hidden = true;
     $("listView").hidden = false;
     if(listDirty){ reloadSummary().then(renderList).catch(() => {}); }
     renderList();
@@ -402,6 +432,7 @@ async function openProduct(id){
     if(!current) return;
     editingId = null;
     $("listView").hidden = true;
+    $("invoiceView").hidden = true;
     $("detailView").hidden = false;
     showMsg($("detailMsg"), "");
     $("detailBody").innerHTML = `<div class="card muted">Loading...</div>`;
@@ -457,7 +488,8 @@ function renderDetail(){
             <td>${rs(b.purchase_rate)}</td>
             <td>${b.discount_pct ? b.discount_pct + "%" : "-"}</td>
             <td>${b.scheme_buy > 0 && b.scheme_free > 0 ? b.scheme_buy + "+" + b.scheme_free : "-"}</td>
-            <td><b>${rs(b.effective_rate)}</b></td>
+            <td>${b.gst_pct ? b.gst_pct + "%" : "-"}</td>
+            <td><b>${rs(b.net_rate)}</b></td>
             <td>${rs(b.old_mrp)}</td>
             <td>${rs(b.batch_mrp)}${diff ? ` <span class="chip warn">MRP alag</span>` : ""}</td>
             <td><b>${rs(b.sell_price)}</b></td>
@@ -465,6 +497,9 @@ function renderDetail(){
             <td>${rs(b.wholesale_rate)}</td>
             <td class="${expiryClass(b.expiry_date)}">${fmtExpiry(b.expiry_date)}</td>
             <td>${b.quantity ?? 0}</td>
+            <td>${rs(b.taxable_amount)}</td>
+            <td>${rs(b.gst_amount)}</td>
+            <td><b>${rs(b.total_amount)}</b></td>
             <td>${esc(b.invoice_no) || "-"}</td>
             <td>
                 <button class="small ghost" data-act="edit" data-id="${b.id}">Edit</button>
@@ -478,7 +513,7 @@ function renderDetail(){
         <div class="card">
             <b>Batches</b> <span class="muted">(pehle expire hone wali upar)</span>
             ${batches.length ? `<div class="tbl-wrap"><table>
-                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>Asli rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Qty</th><th>Invoice</th><th></th></tr>
+                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>GST</th><th>Net rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Qty</th><th>Taxable</th><th>GST ₹</th><th>Total</th><th>Invoice</th><th></th></tr>
                 ${rows}</table></div>` : `<div class="muted" style="margin-top:6px">Abhi koi batch nahi. Neeche se jodo.</div>`}
         </div>`;
 
@@ -495,15 +530,17 @@ function batchFormHTML(){
                 <div><label>Batch no *</label><input id="f_batch_no"></div>
                 <div><label>Purchase rate (invoice)</label><input id="f_purchase_rate" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Discount %</label><input id="f_discount_pct" type="number" step="0.01" inputmode="decimal"></div>
-                <div><label>Scheme: kharido</label><input id="f_scheme_buy" type="number" inputmode="numeric" placeholder="9"></div>
-                <div><label>Scheme: free</label><input id="f_scheme_free" type="number" inputmode="numeric" placeholder="1"></div>
+                <div><label>Scheme: kharido (9 ya bill ki Qty)</label><input id="f_scheme_buy" type="number" inputmode="numeric" placeholder="9"></div>
+                <div><label>Scheme: free (1 ya bill ki Free)</label><input id="f_scheme_free" type="number" inputmode="numeric" placeholder="1"></div>
+                <div><label>GST %</label><input id="f_gst_pct" type="number" step="0.01" inputmode="decimal" list="gstList" placeholder="5 / 12 / 18">
+                    <datalist id="gstList"><option value="0"><option value="5"><option value="12"><option value="18"></datalist></div>
                 <div><label>Batch MRP (naya)</label><input id="f_batch_mrp" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Old MRP (purani batch ka, agar badla ho)</label><input id="f_old_mrp" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Packing (is batch ki)</label><input id="f_packing"></div>
                 <div><label>Sell price (aap kitne me doge)</label><input id="f_sell_price" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Wholesale rate</label><input id="f_wholesale_rate" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Expiry (mahina)</label><input id="f_expiry" type="month"></div>
-                <div><label>Quantity</label><input id="f_quantity" type="number" inputmode="numeric"></div>
+                <div><label>Quantity (free milake total)</label><input id="f_quantity" type="number" inputmode="numeric"></div>
             </div>
             <details>
                 <summary>Aur details (supplier, date, notes)</summary>
@@ -522,7 +559,7 @@ function batchFormHTML(){
         </div>`;
 }
 
-const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","batch_mrp","old_mrp","packing","sell_price","wholesale_rate","quantity","supplier","invoice_no","purchase_date","notes"];
+const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","gst_pct","batch_mrp","old_mrp","packing","sell_price","wholesale_rate","quantity","supplier","invoice_no","purchase_date","notes"];
 
 /* Edit ke time form me purani values bharo (b = null ho to nayi batch: sirf MRP pehle se bhar do) */
 function fillForm(b){
@@ -531,18 +568,23 @@ function fillForm(b){
     if(!b){
         $("f_batch_mrp").value = current.price ?? "";     // naya batch: MRP pehle se bhara (badla ho to change karo)
         $("f_packing").value = current.packing ?? "";     // packing bhi product se
+        const last = [...batches].sort((x, y) => y.id - x.id)[0];      // pichli batch ka GST%
+        $("f_gst_pct").value = last && last.gst_pct != null ? last.gst_pct : "";
     }
     $("formTitle").textContent = b ? "Batch edit: " + b.batch_no : "Nayi batch jodo";
     $("cancelEditBtn").hidden = !b;
 }
 
-/* Typing ke saath turant dikhao: asli rate aur margin kitna banega */
+/* Typing ke saath turant dikhao: bill ka hisaab, net rate aur margin */
 function updateCalc(){
-    const eff = calcEffective(numOrNull($("f_purchase_rate").value), numOrNull($("f_discount_pct").value),
-                              numOrNull($("f_scheme_buy").value), numOrNull($("f_scheme_free").value));
-    const sell = numOrNull($("f_sell_price").value);
-    const mg = calcMargin(sell, eff);
-    $("calcBox").innerHTML = `Asli purchase rate (discount + scheme ke baad): <b>${rs(eff)}</b> &nbsp;|&nbsp; Margin: <b>${mg === null ? "-" : mg + "%"}</b>`;
+    const c = calcBill(numOrNull($("f_quantity").value) ?? 0, numOrNull($("f_purchase_rate").value),
+                       numOrNull($("f_discount_pct").value), numOrNull($("f_scheme_buy").value),
+                       numOrNull($("f_scheme_free").value), numOrNull($("f_gst_pct").value),
+                       numOrNull($("f_sell_price").value));
+    if(!c){ $("calcBox").innerHTML = "Purchase rate daalo, to hisaab yahan dikhega."; return; }
+    $("calcBox").innerHTML =
+        `Bill me: Qty <b>${c.billed}</b> + Free <b>${c.free}</b> &nbsp;|&nbsp; Taxable <b>${rs(c.taxable)}</b> &nbsp;|&nbsp; GST <b>${rs(c.gstAmt)}</b> &nbsp;|&nbsp; Total <b>${rs(c.total)}</b><br>` +
+        `Net rate (1 unit, discount + scheme + GST ke baad): <b>${rs(c.net)}</b> &nbsp;|&nbsp; Margin: <b>${c.margin === null ? "-" : c.margin + "%"}</b>`;
 }
 
 
@@ -562,6 +604,7 @@ async function saveBatch(){
         discount_pct: numOrNull($("f_discount_pct").value) ?? 0,
         scheme_buy: numOrNull($("f_scheme_buy").value) ?? 0,
         scheme_free: numOrNull($("f_scheme_free").value) ?? 0,
+        gst_pct: numOrNull($("f_gst_pct").value) ?? 0,
         batch_mrp: numOrNull($("f_batch_mrp").value),
         old_mrp: numOrNull($("f_old_mrp").value),
         packing: $("f_packing").value.trim() || null,
@@ -570,7 +613,7 @@ async function saveBatch(){
         expiry_date: monthToDate($("f_expiry").value),
         quantity: numOrNull($("f_quantity").value) ?? 0,
         supplier: $("f_supplier").value.trim() || null,
-        invoice_no: $("f_invoice_no").value.trim() || null,
+        invoice_no: $("f_invoice_no").value.trim().toUpperCase() || null,
         purchase_date: $("f_purchase_date").value || null,
         notes: $("f_notes").value.trim() || null,
         updated_at: new Date().toISOString()
@@ -657,12 +700,79 @@ async function copyQuoteMessage(){
 
 
 /* =========================================================
+   8b. INVOICE MATCH
+   Ek invoice no. ki saari batches (alag-alag products ki) ek jagah jodkar
+   bill ke total se match karta hai. Round-off (Rs 1 tak) theek maana jaata hai.
+========================================================= */
+let invRows = [];
+
+function openInvoiceView(){
+    $("listView").hidden = true;
+    $("invoiceView").hidden = false;
+    showMsg($("invMsg"), "");
+}
+
+async function findInvoice(){
+    const no = $("inv_no").value.trim().toUpperCase();
+    if(!no){ showMsg($("invMsg"), "Invoice no. likho"); return; }
+    showMsg($("invMsg"), "");
+    try{
+        invRows = await api("product_batches?invoice_no=eq." + encodeURIComponent(no) +
+            "&select=id,product_id,batch_no,quantity,purchase_rate,discount_pct,scheme_buy,scheme_free,gst_pct,taxable_amount,gst_amount,total_amount,supplier,products(name,packing)&order=id.asc");
+        renderInvoice();
+    }catch(e){ showMsg($("invMsg"), e.message); }
+}
+
+function renderInvoice(){
+    if(!invRows.length){
+        $("invResult").innerHTML = `<div class="card muted">Is invoice no. se koi batch nahi mili.</div>`;
+        return;
+    }
+    const paise = v => Math.round(Number(v || 0) * 100);
+    const sum = f => invRows.reduce((t, r) => t + paise(r[f]), 0) / 100;
+    const taxable = sum("taxable_amount"), gst = sum("gst_amount"), total = sum("total_amount");
+    const supplier = (invRows.find(r => r.supplier) || {}).supplier || "";
+
+    // Bill ke total se fark
+    let matchHTML = "";
+    const billTotal = numOrNull($("inv_total").value);
+    if(billTotal !== null){
+        const diff = (paise(billTotal) - paise(total)) / 100;
+        if(diff === 0) matchHTML = `<div class="msg ok">✔ Bill ka total exact match: ${rs(billTotal)}</div>`;
+        else if(Math.abs(diff) <= 1) matchHTML = `<div class="msg ok">✔ Match (round-off ${rs(Math.abs(diff))} ka fark)</div>`;
+        else matchHTML = `<div class="msg err">✘ ${rs(Math.abs(diff))} ka fark. Bill ${rs(billTotal)}, aapki entries ${rs(total)}. Koi line chhooti ya galat hai.</div>`;
+    }
+
+    const rows = invRows.map(r => `<tr class="inv-row" data-pid="${r.product_id}" style="cursor:pointer">
+        <td>${esc(r.products && r.products.name)}</td><td>${esc(r.batch_no)}</td><td>${r.quantity ?? 0}</td>
+        <td>${rs(r.purchase_rate)}</td><td>${r.discount_pct ? r.discount_pct + "%" : "-"}</td>
+        <td>${r.scheme_buy > 0 && r.scheme_free > 0 ? r.scheme_buy + "+" + r.scheme_free : "-"}</td>
+        <td>${r.gst_pct ? r.gst_pct + "%" : "-"}</td>
+        <td>${rs(r.taxable_amount)}</td><td>${rs(r.gst_amount)}</td><td><b>${rs(r.total_amount)}</b></td></tr>`).join("");
+
+    $("invResult").innerHTML = `
+        ${matchHTML}
+        <div class="card">
+            <b>${esc($("inv_no").value.trim().toUpperCase())}</b> ${supplier ? "· " + esc(supplier) : ""}
+            <span class="muted">· ${invRows.length} lines</span>
+            <div class="tbl-wrap"><table>
+                <tr><th>Product</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Disc</th><th>Scheme</th><th>GST</th><th>Taxable</th><th>GST ₹</th><th>Total</th></tr>
+                ${rows}
+                <tr><td colspan="7"><b>Jod</b></td><td><b>${rs(taxable)}</b></td><td><b>${rs(gst)}</b></td><td><b>${rs(total)}</b></td></tr>
+            </table></div>
+            <div class="muted" style="margin-top:6px">Kisi line par click karo to wo product khul jayega.</div>
+        </div>`;
+}
+
+
+/* =========================================================
    9. INIT
 ========================================================= */
 function showLogin(msg){
     $("topBar").hidden = true;
     $("listView").hidden = true;
     $("detailView").hidden = true;
+    $("invoiceView").hidden = true;
     $("loginView").hidden = false;
     showMsg($("loginMsg"), msg || "");
 }
@@ -715,6 +825,17 @@ function setupEvents(){
     });
 
     $("backBtn").addEventListener("click", showList);
+
+    // Invoice match
+    $("invOpenBtn").addEventListener("click", openInvoiceView);
+    $("invBackBtn").addEventListener("click", showList);
+    $("invFindBtn").addEventListener("click", findInvoice);
+    $("inv_no").addEventListener("keydown", e => { if(e.key === "Enter") findInvoice(); });
+    $("inv_total").addEventListener("input", () => { if(invRows.length) renderInvoice(); });
+    $("invResult").addEventListener("click", e => {
+        const row = e.target.closest(".inv-row");
+        if(row) openProduct(Number(row.dataset.pid));
+    });
 
     // Detail page ke saare buttons ek hi jagah se
     $("detailBody").addEventListener("click", e => {
