@@ -49,6 +49,10 @@ td.exp-soon{ color:var(--amber); font-weight:600; } td.exp-bad{ color:var(--red)
 .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
 details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 </style>
+<!-- Excel/.xls padhne ke liye (version pinned + integrity check, taaki file badli na ja sake) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+        integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
+        crossorigin="anonymous"></script>
 </head>
 
 <body>
@@ -80,18 +84,22 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      2. PRODUCTS LIST (search + filter)
 ========================================================= -->
 <section id="listView" hidden>
+    <div id="stockSummary"></div>
     <div class="card">
         <input id="search" type="search" placeholder="🔍 Naam / company / salt se dhundho..." autocomplete="off">
         <div class="row" style="margin-top:8px">
             <select id="filter" aria-label="Filter">
                 <option value="all">Sab products</option>
-                <option value="has">Batch wale</option>
-                <option value="none">Bina batch wale</option>
+                <option value="has">Stock wale</option>
+                <option value="none">Stock nahi</option>
+                <option value="neg">Minus stock (Marg)</option>
                 <option value="soon">Expiry 3 mahine me</option>
+                <option value="hidden">Website par nahi dikh rahe</option>
                 <option value="notype">Type (generic/ethical) set nahi</option>
             </select>
         </div>
         <div class="muted" id="countText" style="margin-top:6px"></div>
+        <button class="ghost small" id="impOpenBtn" style="margin-top:8px">📦 Marg import</button>
         <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
     </div>
     <div id="listMsg"></div>
@@ -105,6 +113,22 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 <!-- =========================================================
      3. PRODUCT DETAIL (batches, rates, form)
 ========================================================= -->
+<section id="importView" hidden>
+    <button class="ghost small" id="impBackBtn">← Wapas list</button>
+    <div class="card" style="margin-top:8px">
+        <b>📦 Marg import (batch-wise stock)</b>
+        <div class="muted">Marg se "closing stock" report Excel me export karke yahan daalo. Pehle sirf preview dikhega, kuch save nahi hoga.</div>
+        <div class="row" style="margin-top:8px">
+            <div><label>1) Closing stock report (zaroori)</label><input type="file" id="impStockFile" accept=".xls,.xlsx"></div>
+            <div><label>2) Purchase summary (optional: bill ki quantity ke liye)</label><input type="file" id="impPurFile" accept=".xls,.xlsx"></div>
+        </div>
+        <button id="impCheckBtn" style="margin-top:10px">Check karo (kuch save nahi hoga)</button>
+    </div>
+    <div id="impMsg"></div>
+    <div id="impPreview"></div>
+    <div id="impHistory"></div>
+</section>
+
 <section id="invoiceView" hidden>
     <button class="ghost small" id="invBackBtn">← Wapas list</button>
     <div class="card" style="margin-top:8px">
@@ -142,6 +166,8 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      7. DETAIL VIEW   - ek product ke batches + form
      8. ACTIONS       - batch save/delete, type set, website MRP update, message copy
      8b. INVOICE MATCH - invoice no. se saari batches jodkar bill total se match
+     8c. MARG PARSE+PLAN - Marg report padhna, database se milakar plan banana
+     8d. MARG IMPORT   - import screen, save, undo, inventory summary
      9. INIT          - page khulte hi shuru
 
    SECURITY: Yahan sirf PUBLISHABLE key hai (public hoti hai).
@@ -352,19 +378,22 @@ let products = [];          // sab products (public table)
 let summary = new Map();    // product_id -> { drug_type, batch_count, total_qty, min_net_rate, nearest_expiry }
 let listDirty = false;      // batch badli to wapas list me jaate hi summary dobara laao
 
+const SUMMARY_SELECT = "owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry,has_negative&order=product_id.asc";
+
 async function loadData(){
     const [prods, sums] = await Promise.all([
-        apiAll("products?select=id,name,company,price,packing,salt_content,in_stock&order=name.asc"),
-        apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry&order=product_id.asc")
+        apiAll("products?select=id,name,company,price,packing,salt_content,in_stock,show_on_website,marg_name&order=name.asc"),
+        apiAll(SUMMARY_SELECT)
     ]);
     products = prods;
     summary = new Map(sums.map(s => [s.product_id, s]));
 }
 
 async function reloadSummary(){
-    const sums = await apiAll("owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry&order=product_id.asc");
+    const sums = await apiAll(SUMMARY_SELECT);
     summary = new Map(sums.map(s => [s.product_id, s]));
     listDirty = false;
+    refreshStockSummary();
 }
 
 
@@ -373,7 +402,7 @@ async function reloadSummary(){
 ========================================================= */
 function matchesSearch(p, q){
     if(!q) return true;
-    const hay = (p.name + " " + (p.company || "") + " " + (p.salt_content || "")).toLowerCase();
+    const hay = (p.name + " " + (p.company || "") + " " + (p.salt_content || "") + " " + (p.marg_name || "")).toLowerCase();
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 
@@ -383,6 +412,8 @@ function matchesFilter(p, f){
     if(f === "none")   return !(s.batch_count > 0);
     if(f === "soon"){  const d = daysLeft(s.nearest_expiry); return d !== null && d <= CFG.EXPIRY_SOON_DAYS; }
     if(f === "notype") return !s.drug_type;
+    if(f === "neg")    return s.has_negative === true;
+    if(f === "hidden") return p.show_on_website === false;
     return true;
 }
 
@@ -421,7 +452,9 @@ function renderList(){
         const d = daysLeft(s.nearest_expiry);
         const chips = [
             s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(s.drug_type)}</span>` : "",
-            s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">no batch</span>`,
+            s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">stock nahi</span>`,
+            s.has_negative ? `<span class="chip bad">minus stock</span>` : "",
+            p.show_on_website === false ? `<span class="chip">website par nahi</span>` : "",
             s.min_net_rate != null ? `<span class="chip">net ${rs(s.min_net_rate)}</span>` : "",
             d !== null ? `<span class="chip ${d < 0 ? "bad" : d <= CFG.EXPIRY_SOON_DAYS ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
             p.in_stock === false ? `<span class="chip bad">out of stock</span>` : ""
@@ -444,6 +477,7 @@ function renderList(){
 function showList(){
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
+    $("importView").hidden = true;
     $("listView").hidden = false;
     if(listDirty){ reloadSummary().then(renderList).catch(() => {}); }
     renderList();
@@ -463,6 +497,7 @@ async function openProduct(id){
     editingId = null;
     $("listView").hidden = true;
     $("invoiceView").hidden = true;
+    $("importView").hidden = true;
     $("detailView").hidden = false;
     showMsg($("detailMsg"), "");
     $("detailBody").innerHTML = `<div class="card muted">Loading...</div>`;
@@ -477,7 +512,7 @@ async function openProduct(id){
 
 /* Customer ko kya batana hai: sabse pehle expire hone wali (stock wali) batch ka MRP aur rate */
 function pickQuoteBatch(){
-    const live = batches.filter(b => b.quantity > 0 && (daysLeft(b.expiry_date) === null || daysLeft(b.expiry_date) >= 0));
+    const live = batches.filter(b => Number(b.stock_qty) > 0 && (daysLeft(b.expiry_date) === null || daysLeft(b.expiry_date) >= 0));
     return live[0] || batches[0] || null;
 }
 
@@ -507,12 +542,19 @@ function renderDetail(){
                 <div><label>Website par MRP (customer ko ye dikhta hai)</label><div style="font-weight:700">${rs(p.price)}</div></div>
                 <div><label>Type</label><select id="typeSel">${typeOpts}</select></div>
             </div>
+            <div style="margin-top:10px">
+                <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)">
+                    <input type="checkbox" id="webToggle" style="width:auto" ${p.show_on_website === false ? "" : "checked"}> Website par dikhao
+                </label>
+                <div class="muted">Homepage par turant, /medicine/ page rebuild ke baad.</div>
+            </div>
         </div>`;
 
     // ---------- Batches ki table ----------
     const rows = batches.map(b => {
         const diff = b.batch_mrp != null && Number(b.batch_mrp) !== Number(p.price);
-        return `<tr>
+        const stk = Number(b.stock_qty) || 0;
+        return `<tr style="${stk === 0 ? "opacity:.55" : ""}">
             <td><b>${esc(b.batch_no)}</b></td>
             <td>${esc(b.packing) || "-"}</td>
             <td>${rs(b.purchase_rate)}</td>
@@ -526,6 +568,8 @@ function renderDetail(){
             <td>${b.margin_pct != null ? b.margin_pct + "%" : "-"}</td>
             <td>${rs(b.wholesale_rate)}</td>
             <td class="${expiryClass(b.expiry_date)}">${fmtExpiry(b.expiry_date)}</td>
+            <td class="${stk < 0 ? "exp-bad" : ""}"><b>${stk}</b></td>
+            <td>${esc(b.rack_no) || "-"}</td>
             <td>${b.quantity ?? 0}</td>
             <td>${rs(b.taxable_amount)}</td>
             <td>${rs(b.gst_amount)}</td>
@@ -543,7 +587,7 @@ function renderDetail(){
         <div class="card">
             <b>Batches</b> <span class="muted">(pehle expire hone wali upar)</span>
             ${batches.length ? `<div class="tbl-wrap"><table>
-                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>GST</th><th>Net rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Qty</th><th>Taxable</th><th>GST ₹</th><th>Total</th><th>Invoice</th><th></th></tr>
+                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>GST</th><th>Net rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Stock</th><th>Rack</th><th>Kharidi Qty</th><th>Taxable</th><th>GST ₹</th><th>Total</th><th>Invoice</th><th></th></tr>
                 ${rows}</table></div>` : `<div class="muted" style="margin-top:6px">Abhi koi batch nahi. Neeche se jodo.</div>`}
         </div>`;
 
@@ -570,7 +614,9 @@ function batchFormHTML(){
                 <div><label>Sell price (aap kitne me doge)</label><input id="f_sell_price" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Wholesale rate</label><input id="f_wholesale_rate" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Expiry (mahina)</label><input id="f_expiry" type="month"></div>
-                <div><label>Quantity (free milake total)</label><input id="f_quantity" type="number" inputmode="numeric"></div>
+                <div><label>Kharidi quantity (free milake total)</label><input id="f_quantity" type="number" inputmode="numeric"></div>
+                <div><label>Abhi stock (khaali = kharidi qty)</label><input id="f_stock_qty" type="number" step="0.01" inputmode="decimal"></div>
+                <div><label>Rack no.</label><input id="f_rack_no"></div>
             </div>
             <details>
                 <summary>Aur details (supplier, date, notes)</summary>
@@ -589,7 +635,7 @@ function batchFormHTML(){
         </div>`;
 }
 
-const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","gst_pct","batch_mrp","old_mrp","packing","sell_price","wholesale_rate","quantity","supplier","invoice_no","purchase_date","notes"];
+const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","gst_pct","batch_mrp","old_mrp","packing","sell_price","wholesale_rate","quantity","stock_qty","rack_no","supplier","invoice_no","purchase_date","notes"];
 
 /* Edit ke time form me purani values bharo (b = null ho to nayi batch: sirf MRP pehle se bhar do) */
 function fillForm(b){
@@ -642,6 +688,8 @@ async function saveBatch(){
         wholesale_rate: numOrNull($("f_wholesale_rate").value),
         expiry_date: monthToDate($("f_expiry").value),
         quantity: numOrNull($("f_quantity").value) ?? 0,
+        stock_qty: numOrNull($("f_stock_qty").value) ?? (numOrNull($("f_quantity").value) ?? 0),
+        rack_no: $("f_rack_no").value.trim() || null,
         supplier: $("f_supplier").value.trim() || null,
         invoice_no: $("f_invoice_no").value.trim().toUpperCase() || null,
         purchase_date: $("f_purchase_date").value || null,
@@ -697,6 +745,18 @@ async function setDrugType(value){
         summary.set(current.id, s);
         showMsg($("detailMsg"), "Type save ho gaya ✔", "ok");
     }catch(e){ showMsg($("detailMsg"), e.message); }
+}
+
+/* Website par dikhao / chhupao */
+async function setWebsiteVisible(visible){
+    try{
+        await api(`products?id=eq.${current.id}`, { method: "PATCH", body: { show_on_website: visible, updated_at: new Date().toISOString() } });
+        current.show_on_website = visible;
+        showMsg($("detailMsg"), visible ? "Website par dikhega ✔ (homepage par turant)" : "Website se chhup gaya ✔", "ok");
+    }catch(e){
+        $("webToggle").checked = !visible;
+        showMsg($("detailMsg"), e.message);
+    }
 }
 
 /* Naya batch MRP website ka MRP bana do (customer ko ab ye dikhega) */
@@ -796,6 +856,574 @@ function renderInvoice(){
 
 
 /* =========================================================
+   8c. MARG IMPORT - PARSE + PLAN (sirf hisaab-kitaab, screen/database se alag)
+   ---------------------------------------------------------
+   Kya karta hai:
+     1. Marg ki closing stock report padhta hai (batch-wise stock)
+     2. (Optional) Purchase summary padhta hai, taaki bill ki quantity mil sake
+     3. Database ki purani batches se milakar PLAN banata hai:
+          kaun si batch NAYI, kaun si UPDATE, kaun si ab ZERO, kaun se naye PRODUCTS
+   Kuch bhi database me nahi likhta. Likhna "applyPlan" ka kaam hai.
+
+   Marg ke data ki khaas baatein (asli files dekhkar):
+     - Item code = website product ki id
+     - cost = purchase rate - discount - scheme ke baad ka net rate (GST ke bina)
+     - Purchase summary me bill aakhri 7 akshar, batch aakhri 10 akshar, item ka naam
+       16 akshar tak katta hai, aur jis tarikh me din 12 se chhota ho wo ulti (month/day) padhi jaati hai
+========================================================= */
+
+const MARG = {
+    DEFAULT_GST: 5,                // medical: sab items par default 5% GST (sirf NAYI batch par)
+    USE_RATE_AS_SELL_PRICE: true,  // Marg ke "rate" ko sell price ka default banao (sirf jahan sell price khaali ho)
+    NO_BATCH: "NO-BATCH"           // jin items me batch nahi likha
+};
+
+const MARG_MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+
+/* ---------- chhote helpers ---------- */
+function mNum(v){ const n = Number(String(v ?? "").replace(/,/g, "").trim()); return isNaN(n) ? 0 : n; }
+function mStr(v){ return String(v ?? "").trim(); }
+function mIso(y, m, d){
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if(dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/* "14-Jan-26" ya "14-04-2026" -> "2026-01-14" */
+function parseMargDate(v){
+    const t = mStr(v);
+    let m = t.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+    if(m && MARG_MONTHS[m[2].toLowerCase()]){
+        let y = Number(m[3]); if(y < 100) y += 2000;
+        return mIso(y, MARG_MONTHS[m[2].toLowerCase()], Number(m[1]));
+    }
+    m = t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+    if(m){
+        let y = Number(m[3]); if(y < 100) y += 2000;
+        return mIso(y, Number(m[2]), Number(m[1]));
+    }
+    return null;
+}
+
+/* Expiry "01-Feb-28" -> mahine ka aakhri din "2028-02-29" ('-' ya khaali = null) */
+function parseMargExpiry(v){
+    const iso = parseMargDate(v);
+    if(!iso) return null;
+    const [y, m] = iso.split("-").map(Number);
+    return mIso(y, m, new Date(Date.UTC(y, m, 0)).getUTCDate());
+}
+
+/* Purchase summary ki date: Excel number ho to (din/mahina ulta) sahi karo, text ho to seedha */
+function parsePurchaseDate(v){
+    if(typeof v === "number" && v > 40000){
+        const dt = new Date(Math.round((v - 25569) * 86400000));
+        return mIso(dt.getUTCFullYear(), dt.getUTCDate(), dt.getUTCMonth() + 1);   // month <-> day swap
+    }
+    return parseMargDate(v);
+}
+
+function margSlug(name, code){
+    const s = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return (s || "product") + "-" + code;
+}
+
+/* Naam se category (website ki categories) */
+function margCategory(name){
+    const n = String(name).toUpperCase();
+    if(/\bDROPS?\b/.test(n)) return "DROP";
+    if(/\b(CREAM|OINT|OINTMENT|GEL|LOTION)\b/.test(n)) return "CREAM_OINT";
+    if(/\b(SYP|SYRUP|SUSP|SUSPENSION|LIQUID|SOLUTION)\b/.test(n)) return "LIQUID";
+    if(/\b(TAB|TABS|TABLET|CAP|CAPS|CAPSULE)\b/.test(n)) return "TABLET_CAP";
+    return "OTHERS";
+}
+
+const mKey = (code, batch) => `${code}|${String(batch).toUpperCase()}`;
+
+
+/* =========================================================
+   PARSE 1: Closing stock (rows = list of rows, har row = list of cells)
+========================================================= */
+function parseClosingStock(aoa){
+    const hi = aoa.findIndex(r => {
+        const h = r.map(x => mStr(x).toLowerCase());
+        return h.includes("code") && h.includes("batch") && h.includes("stock");
+    });
+    if(hi < 0) throw new Error("Ye closing stock report nahi lagti: header (code, name, stock, batch...) nahi mila.");
+
+    const head = aoa[hi].map(x => mStr(x).toLowerCase());
+    const col = n => head.indexOf(n);
+    const need = ["code", "name", "stock", "cost", "mrp", "pur_rate", "batch", "exp"];
+    const missing = need.filter(n => col(n) < 0);
+    if(missing.length) throw new Error("Report me ye columns nahi mile: " + missing.join(", "));
+
+    const get = (r, n) => col(n) < 0 ? "" : r[col(n)];
+    const rows = [];
+    for(const r of aoa.slice(hi + 1)){
+        const code = mStr(get(r, "code"));
+        if(!/^\d+$/.test(code)) continue;                       // khaali / total wali line chhodo
+
+        let batch = mStr(get(r, "batch"));
+        if(batch === "" || /^-+$/.test(batch)) batch = MARG.NO_BATCH;
+
+        const company = mStr(get(r, "company"));
+        const supDate = parseMargDate(get(r, "suppdate")) || parseMargDate(get(r, "rec_date"));
+
+        rows.push({
+            code: Number(code),
+            name: mStr(get(r, "name")),
+            stock: mNum(get(r, "stock")),
+            deal: mNum(get(r, "pur_deal")), free: mNum(get(r, "pur_free")),
+            cost: mNum(get(r, "cost")), value: mNum(get(r, "value")), mrp: mNum(get(r, "mrp")),
+            purRate: mNum(get(r, "pur_rate")), rate: mNum(get(r, "rate")),
+            company: /^-?blank-?$/i.test(company) ? "" : company,
+            batch: batch.toUpperCase(),
+            expiry: parseMargExpiry(get(r, "exp")),
+            supplier: mStr(get(r, "supplier")),
+            invoice: mStr(get(r, "suppinvo")).toUpperCase(),
+            supDate,
+            rack: mStr(get(r, "rackno"))
+        });
+    }
+    if(!rows.length) throw new Error("Report me koi stock row nahi mili.");
+    return rows;
+}
+
+
+/* =========================================================
+   PARSE 2: Purchase summary (optional)
+========================================================= */
+function parsePurchaseSummary(aoa){
+    const hi = aoa.findIndex(r => mStr(r[1]).toLowerCase() === "bill" && mStr(r[2]).toLowerCase().startsWith("item"));
+    if(hi < 0) throw new Error("Ye purchase summary nahi lagti: header (Date, Bill, Item, Batch...) nahi mila.");
+    const lines = [];
+    for(const r of aoa.slice(hi + 1)){
+        const bill = mStr(r[1]), item = mStr(r[2]);
+        if(bill === "" || bill.toLowerCase() === "items" || item === "") continue;   // subtotal / grand total
+        const date = parsePurchaseDate(r[0]);
+        if(!date) continue;
+        lines.push({
+            date, bill: bill.toUpperCase(), item: item.toUpperCase(),
+            batch: mStr(r[3]).toUpperCase(),
+            qty: mNum(r[4]), free: mNum(r[5]), rate: mNum(r[6]), amount: mNum(r[7])
+        });
+    }
+    return lines;
+}
+
+
+/* =========================================================
+   PLAN: parse ki hui files + database ki maujooda batches -> kya karna hai
+   existing  = product_batches ki rows (database se)
+   productIds = Set (database ke product ids)
+========================================================= */
+const BEFORE_FIELDS = ["product_id","batch_no","stock_qty","quantity","purchase_rate","discount_pct","scheme_buy",
+    "scheme_free","batch_mrp","old_mrp","expiry_date","supplier","invoice_no","purchase_date","rack_no",
+    "sell_price","source","import_id"];
+
+function buildPlan(stockRows, purchaseLines, existing, productIds){
+    // ---- 1) (code, batch) ke hisaab se jodo (ek batch do baar aaye to ek kar do) ----
+    const groups = new Map();
+    for(const r of stockRows){
+        const k = mKey(r.code, r.batch);
+        if(!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(r);
+    }
+
+    const existingMap = new Map(existing.map(b => [mKey(b.product_id, b.batch_no), b]));
+    const usedLines = new Set();
+    const out = { newBatches: [], updates: [], zeroed: [], newProducts: [], before: [] };
+    const lists = { negative: [], noExpiry: [], merged: [], noSupplier: [] };
+    const newProductMap = new Map();
+    let purchaseMatched = 0, valueMarg = 0;
+
+    for(const [k, rows] of groups){
+        // jis row me stock + supplier ho wahi "asli" row (latest date wali)
+        const sorted = [...rows].sort((a, b) => (b.stock > 0) - (a.stock > 0) || String(b.supDate).localeCompare(String(a.supDate)));
+        const p = sorted[0];
+        const stock = rows.reduce((s, r) => s + r.stock, 0);
+        valueMarg += rows.reduce((s, r) => s + r.value, 0);        // Marg ka apna 'value' column
+
+        const invoices = new Set(rows.map(r => r.invoice).filter(Boolean));
+        if(invoices.size > 1) lists.merged.push(`${p.name} (${p.batch})`);
+        if(stock < 0) lists.negative.push({ code: p.code, name: p.name, batch: p.batch, stock });
+        const expiry = (rows.find(r => r.expiry) || {}).expiry || null;
+        if(!expiry) lists.noExpiry.push(`${p.name} (${p.batch})`);
+        if(!p.supplier) lists.noSupplier.push(`${p.name} (${p.batch})`);
+
+        // ---- 2) Purchase summary se bill ki quantity (invoice + date + batch + naam milakar) ----
+        let purQty = null;
+        if(purchaseLines && purchaseLines.length){
+            const hit = new Set();
+            purchaseLines.forEach((l, i) => {
+                if(l.bill === "0" || !l.batch) return;
+                for(const r of rows){
+                    if(r.name.toUpperCase().startsWith(l.item) && r.batch.endsWith(l.batch) &&
+                       r.invoice.endsWith(l.bill) && r.supDate === l.date){ hit.add(i); break; }
+                }
+            });
+            if(hit.size){
+                purQty = Math.round([...hit].reduce((s, i) => s + purchaseLines[i].qty + purchaseLines[i].free, 0));
+                hit.forEach(i => usedLines.add(i));
+                purchaseMatched++;
+            }
+        }
+
+        // ---- 3) Rate / discount / scheme (Marg ke cost se mila kar) ----
+        const deal = Math.round(p.deal), free = Math.round(p.free);
+        const factor = (deal > 0 && free > 0) ? deal / (deal + free) : 1;
+        let purchaseRate = p.purRate, discount = 0;
+        if(p.cost > 0 && p.purRate > 0){
+            discount = (1 - p.cost / (p.purRate * factor)) * 100;
+            if(discount < 0){ purchaseRate = Math.round(p.cost / factor * 100) / 100; discount = 0; }   // cost se mel rakhne ke liye
+            discount = Math.min(100, Math.round(discount * 100) / 100);
+        }
+
+        // ---- 4) Database ki purani batch se milao ----
+        const ex = existingMap.get(k);
+        const sellFromMarg = (MARG.USE_RATE_AS_SELL_PRICE && p.rate > 0) ? p.rate : null;
+
+        const margFields = {
+            stock_qty: stock,
+            quantity: purQty !== null ? purQty : (ex && ex.quantity > 0 ? ex.quantity : Math.max(0, Math.round(stock))),
+            purchase_rate: purchaseRate,
+            discount_pct: discount,
+            scheme_buy: deal > 0 && free > 0 ? deal : 0,
+            scheme_free: deal > 0 && free > 0 ? free : 0,
+            batch_mrp: p.mrp || null,
+            expiry_date: expiry,
+            supplier: p.supplier || null,
+            invoice_no: p.invoice || null,
+            purchase_date: p.supDate || null,
+            rack_no: p.rack || null,
+            source: "marg"
+        };
+
+        if(ex){
+            const oldMrp = (ex.batch_mrp != null && p.mrp && Number(ex.batch_mrp) !== Number(p.mrp)) ? ex.batch_mrp : (ex.old_mrp ?? null);
+            out.updates.push({
+                product_id: ex.product_id, batch_no: ex.batch_no, ...margFields,
+                old_mrp: oldMrp,
+                sell_price: ex.sell_price != null ? ex.sell_price : sellFromMarg
+            });
+            out.before.push(pickBefore(ex));
+        }else{
+            out.newBatches.push({
+                product_id: p.code, batch_no: p.batch, ...margFields,
+                old_mrp: null, sell_price: sellFromMarg, gst_pct: MARG.DEFAULT_GST
+            });
+        }
+
+        // ---- 5) Naya product (website me nahi) ----
+        if(!productIds.has(p.code) && !newProductMap.has(p.code)){
+            newProductMap.set(p.code, {
+                id: p.code, name: p.name, company: p.company || null,
+                price: p.mrp || 0, category: margCategory(p.name),
+                bestseller: false, in_stock: stock > 0, rx: false, description: "", images: [],
+                slug: margSlug(p.name, p.code), show_on_website: false, marg_name: p.name
+            });
+        }
+    }
+    out.newProducts = [...newProductMap.values()];
+
+    // ---- 6) Pehle Marg se aayi, ab report me nahi: stock 0 ----
+    const seen = new Set(groups.keys());
+    for(const b of existing){
+        if(b.source === "marg" && Number(b.stock_qty) !== 0 && !seen.has(mKey(b.product_id, b.batch_no))){
+            out.zeroed.push(b);
+            out.before.push(pickBefore(b));
+        }
+    }
+
+    const manualUntouched = existing.filter(b => b.source !== "marg" && !seen.has(mKey(b.product_id, b.batch_no))).length;
+    const stats = {
+        stock_rows: stockRows.length,
+        batches: groups.size,
+        products: new Set([...groups.keys()].map(k => k.split("|")[0])).size,
+        new_batches: out.newBatches.length,
+        updated_batches: out.updates.length,
+        zeroed_batches: out.zeroed.length,
+        new_products: out.newProducts.length,
+        negative_batches: lists.negative.length,
+        no_expiry: lists.noExpiry.length,
+        merged: lists.merged.length,
+        purchase_lines: purchaseLines ? purchaseLines.length : 0,
+        purchase_matched_batches: purchaseMatched,
+        purchase_unmatched_lines: purchaseLines ? purchaseLines.length - usedLines.size : 0,
+        manual_untouched: manualUntouched,
+        stock_value: Math.round(valueMarg * 100) / 100
+    };
+    return { stats, lists, ...out };
+}
+
+function pickBefore(b){
+    const o = {};
+    BEFORE_FIELDS.forEach(f => { o[f] = b[f] === undefined ? null : b[f]; });
+    return o;
+}
+
+
+/* =========================================================
+   8d. MARG IMPORT - SCREEN + DATABASE ME SAVE + UNDO
+   Flow: file chuno -> "Check karo" (kuch save nahi hota, sirf preview)
+         -> "Confirm" -> database me save -> (zarurat par) "Undo"
+========================================================= */
+let impPlan = null;          // check ke baad bana plan
+let impFileName = "";
+
+/* Excel/CSV file ko "rows ki list" me badlo (SheetJS library se) */
+function readSheet(file){
+    return new Promise((resolve, reject) => {
+        if(typeof XLSX === "undefined"){
+            return reject(new Error("Excel padhne wali library load nahi hui. Internet check karke page refresh karo."));
+        }
+        const fr = new FileReader();
+        fr.onload = () => {
+            try{
+                const wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
+                resolve(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" }));
+            }catch(e){ reject(new Error("File padh nahi paaye: " + e.message)); }
+        };
+        fr.onerror = () => reject(new Error("File khul nahi payi"));
+        fr.readAsArrayBuffer(file);
+    });
+}
+
+const inr = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+function openImportView(){
+    $("listView").hidden = true;
+    $("importView").hidden = false;
+    showMsg($("impMsg"), "");
+    $("impPreview").innerHTML = "";
+    impPlan = null;
+    loadImportHistory();
+}
+
+/* Step 1: files padho + database se milakar preview banao (kuch save nahi hota) */
+async function checkImport(){
+    const stockFile = $("impStockFile").files[0];
+    if(!stockFile){ showMsg($("impMsg"), "Pehle closing stock report chuno"); return; }
+
+    const btn = $("impCheckBtn");
+    btn.disabled = true;
+    showMsg($("impMsg"), "");
+    $("impPreview").innerHTML = `<div class="card muted">Check ho raha hai...</div>`;
+    try{
+        const stockRows = parseClosingStock(await readSheet(stockFile));
+        const purFile = $("impPurFile").files[0];
+        const purLines = purFile ? parsePurchaseSummary(await readSheet(purFile)) : null;
+
+        const existing = await apiAll("product_batches?select=id,product_id,batch_no,stock_qty,quantity,purchase_rate," +
+            "discount_pct,scheme_buy,scheme_free,batch_mrp,old_mrp,expiry_date,supplier,invoice_no,purchase_date," +
+            "rack_no,sell_price,source,import_id&order=id.asc");
+
+        impPlan = buildPlan(stockRows, purLines, existing, new Set(products.map(p => p.id)));
+        impFileName = stockFile.name;
+        renderImportPreview();
+    }catch(e){
+        impPlan = null;
+        $("impPreview").innerHTML = "";
+        showMsg($("impMsg"), e.message);
+    }finally{
+        btn.disabled = false;
+    }
+}
+
+function listHTML(title, items, tone){
+    if(!items.length) return "";
+    const shown = items.slice(0, 40).map(i => `<div>${esc(i)}</div>`).join("");
+    const more = items.length > 40 ? `<div class="muted">...aur ${items.length - 40}</div>` : "";
+    return `<details><summary>${esc(title)} (${items.length})</summary><div class="muted" style="max-height:220px;overflow:auto">${shown}${more}</div></details>`;
+}
+
+function renderImportPreview(){
+    const s = impPlan.stats, l = impPlan.lists;
+    const mergedRows = s.stock_rows - s.batches;
+    const warn = [];
+    if(s.zeroed_batches > 20) warn.push(`${s.zeroed_batches} batch ka stock zero ho jayega. Kya ye poori closing stock report hai (adhuri to nahi)?`);
+    if(s.negative_batches) warn.push(`${s.negative_batches} batch me Marg ka stock minus hai (sale hui par purchase entry nahi).`);
+
+    $("impPreview").innerHTML = `
+        <div class="card">
+            <b>Preview: ${esc(impFileName)}</b>
+            <div class="grid" style="margin-top:8px">
+                <div class="card" style="margin:0"><div class="muted">Report me</div><b>${s.batches} batch</b><div class="muted">${s.products} products · ${inr(s.stock_value)}</div></div>
+                <div class="card" style="margin:0"><div class="muted">Nayi batch</div><b>${s.new_batches}</b></div>
+                <div class="card" style="margin:0"><div class="muted">Update hogi</div><b>${s.updated_batches}</b></div>
+                <div class="card" style="margin:0"><div class="muted">Stock zero hoga</div><b>${s.zeroed_batches}</b></div>
+                <div class="card" style="margin:0"><div class="muted">Naye products</div><b>${s.new_products}</b><div class="muted">website par chhupe rahenge</div></div>
+            </div>
+            ${warn.map(w => `<div class="msg err">${esc(w)}</div>`).join("")}
+            <div class="muted" style="margin-top:8px">
+                ${mergedRows > 0 ? `${mergedRows} row dobara aayi (same batch), jod di gayi.<br>` : ""}
+                ${s.purchase_lines ? `Purchase file: ${s.purchase_matched_batches} batch ki bill quantity mili, ${s.purchase_unmatched_lines} lines (bik chuki batches) stock report me nahi hain.<br>` : `Purchase file nahi di: bill quantity = abhi ka stock rakhi jayegi.<br>`}
+                ${s.manual_untouched ? `${s.manual_untouched} haath se bhari batches report me nahi hain, unko chhua nahi jayega.<br>` : ""}
+                GST ${MARG.DEFAULT_GST}% sirf nayi batch par lagega. Purani batch ka GST, sell price aur wholesale rate nahi badlega.
+            </div>
+            ${listHTML("Minus stock wali batches", l.negative.map(n => `${n.name} · ${n.batch} · ${n.stock}`))}
+            ${listHTML("Bina expiry wali batches", l.noExpiry)}
+            ${listHTML("Naye products (website par nahi)", impPlan.newProducts.map(p => `${p.name} (code ${p.id})`))}
+            ${listHTML("Stock zero hone wali batches", impPlan.zeroed.map(b => `product ${b.product_id} · ${b.batch_no}`))}
+            <div class="row" style="margin-top:12px">
+                <button id="impConfirmBtn">✔ Confirm: database me save karo</button>
+                <button class="ghost" id="impCancelBtn">Cancel</button>
+            </div>
+        </div>`;
+}
+
+/* Bade array ko chhote tukdon me todo (ek request me zyada rows na jaayein) */
+function chunked(arr, n = 150){
+    const out = [];
+    for(let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+    return out;
+}
+
+/* Step 2: database me likho */
+async function applyImport(){
+    const plan = impPlan;
+    if(!plan) return;
+    if(plan.stats.zeroed_batches > 20 &&
+       !confirm(`${plan.stats.zeroed_batches} batch ka stock zero ho jayega. Pakka ye poori closing stock report hai?`)) return;
+
+    const btn = $("impConfirmBtn");
+    btn.disabled = true;
+    const say = t => showMsg($("impMsg"), t, "ok");
+    try{
+        const stamp = new Date().toISOString();
+
+        say("1/5 Import ka record bana rahe hain...");
+        const log = await api("inventory_imports", {
+            method: "POST", prefer: "return=representation",
+            body: { file_name: impFileName, stats: plan.stats, before_data: plan.before }
+        });
+        const importId = log[0].id;
+
+        say("2/5 Naye products jod rahe hain...");
+        for(const part of chunked(plan.newProducts)){
+            await api("products", { method: "POST", body: part });
+        }
+        if(plan.newProducts.length) await api("rpc/sync_products_id", { method: "POST", body: {} });
+
+        say("3/5 Nayi batches jod rahe hain...");
+        const createdIds = [];
+        for(const part of chunked(plan.newBatches)){
+            const res = await api("product_batches?select=id", {
+                method: "POST", prefer: "return=representation",
+                body: part.map(r => ({ ...r, import_id: importId, updated_at: stamp }))
+            });
+            createdIds.push(...res.map(x => x.id));
+        }
+
+        say("4/5 Maujooda batches update kar rahe hain...");
+        for(const part of chunked(plan.updates)){
+            await api("product_batches?on_conflict=product_id,batch_no", {
+                method: "POST", prefer: "resolution=merge-duplicates",
+                body: part.map(r => ({ ...r, import_id: importId, updated_at: stamp }))
+            });
+        }
+
+        say("5/5 Report me na aane wali batches ka stock zero kar rahe hain...");
+        if(plan.zeroed.length){
+            await api(`product_batches?source=eq.marg&stock_qty=neq.0&or=(import_id.is.null,import_id.neq.${importId})`, {
+                method: "PATCH", body: { stock_qty: 0, updated_at: stamp }
+            });
+        }
+
+        await api(`inventory_imports?id=eq.${importId}`, {
+            method: "PATCH",
+            body: { created_batch_ids: createdIds, created_product_ids: plan.newProducts.map(p => p.id) }
+        });
+
+        const s = plan.stats;
+        impPlan = null;
+        $("impPreview").innerHTML = "";
+        showMsg($("impMsg"), `Import ho gaya ✔  ${s.new_batches} nayi, ${s.updated_batches} update, ${s.zeroed_batches} zero, ${s.new_products} naye products.`, "ok");
+        await loadData();
+        await refreshStockSummary();
+        loadImportHistory();
+    }catch(e){
+        showMsg($("impMsg"), "Import beech me ruk gaya: " + e.message + "  (Undo se wapas ja sakte ho, ya wahi file dobara chalao, kuch double nahi hoga.)");
+        btn.disabled = false;
+        loadImportHistory();
+    }
+}
+
+/* Aakhri import wapas lo */
+async function undoImport(){
+    try{
+        const rows = await api("inventory_imports?order=id.desc&limit=1&select=id,file_name,undone,before_data,created_batch_ids,created_product_ids");
+        if(!rows.length){ showMsg($("impMsg"), "Koi import nahi mila"); return; }
+        const imp = rows[0];
+        if(imp.undone){ showMsg($("impMsg"), "Aakhri import pehle hi wapas ho chuka hai"); return; }
+        if(!confirm(`"${imp.file_name}" wala import wapas lein?\nIse nayi judi batches/products hat jayenge aur purani values wapas aayengi.`)) return;
+
+        showMsg($("impMsg"), "Wapas le rahe hain...", "ok");
+        for(const part of chunked(imp.before_data || [])){
+            await api("product_batches?on_conflict=product_id,batch_no", {
+                method: "POST", prefer: "resolution=merge-duplicates", body: part
+            });
+        }
+        for(const part of chunked(imp.created_batch_ids || [], 100)){
+            await api(`product_batches?id=in.(${part.join(",")})`, { method: "DELETE" });
+        }
+        for(const part of chunked(imp.created_product_ids || [], 100)){
+            await api(`products?id=in.(${part.join(",")})`, { method: "DELETE" });
+        }
+        await api(`inventory_imports?id=eq.${imp.id}`, { method: "PATCH", body: { undone: true } });
+
+        showMsg($("impMsg"), "Import wapas ho gaya ✔", "ok");
+        await loadData();
+        await refreshStockSummary();
+        loadImportHistory();
+    }catch(e){ showMsg($("impMsg"), e.message); }
+}
+
+async function loadImportHistory(){
+    try{
+        const rows = await api("inventory_imports?order=id.desc&limit=5&select=id,created_at,file_name,stats,undone");
+        if(!rows.length){ $("impHistory").innerHTML = ""; return; }
+        $("impHistory").innerHTML = `<div class="card"><b>Pichle imports</b>` + rows.map((r, i) => {
+            const st = r.stats || {};
+            return `<div class="muted" style="margin-top:6px">${new Date(r.created_at).toLocaleString("en-IN")} · ${esc(r.file_name)} ·
+                ${st.new_batches ?? 0} nayi, ${st.updated_batches ?? 0} update ${r.undone ? '· <b>wapas liya gaya</b>' : ""}</div>`;
+        }).join("") + (rows[0].undone ? "" : `<div style="margin-top:10px"><button class="small danger" id="impUndoBtn">↩ Aakhri import wapas lo</button></div>`) + `</div>`;
+    }catch(e){ $("impHistory").innerHTML = ""; }
+}
+
+/* List ke upar inventory ka summary (kul stock value, expiry, minus stock) */
+let stockRowsCache = [];
+
+async function refreshStockSummary(){
+    try{
+        stockRowsCache = await apiAll("product_batches?select=stock_qty,effective_rate,expiry_date&stock_qty=neq.0&order=id.asc");
+    }catch(e){ stockRowsCache = []; }
+    renderStockSummary();
+}
+
+function renderStockSummary(){
+    const el = $("stockSummary");
+    if(!stockRowsCache.length){ el.innerHTML = ""; return; }
+    let value = 0, n = 0, soonN = 0, soonV = 0, expN = 0, expV = 0, negN = 0;
+    for(const b of stockRowsCache){
+        const q = Number(b.stock_qty);
+        if(q < 0){ negN++; continue; }
+        const v = q * (Number(b.effective_rate) || 0);
+        n++; value += v;
+        const d = daysLeft(b.expiry_date);
+        if(d !== null && d < 0){ expN++; expV += v; }
+        else if(d !== null && d <= CFG.EXPIRY_SOON_DAYS){ soonN++; soonV += v; }
+    }
+    el.innerHTML = `<div class="card"><b>📊 Inventory</b>
+        <div class="grid" style="margin-top:8px">
+            <div><div class="muted">Stock value (cost, GST ke bina)</div><b>${inr(value)}</b><div class="muted">${n} batches</div></div>
+            <div><div class="muted">3 mahine me expire</div><b>${soonN} batch</b><div class="muted">${inr(soonV)}</div></div>
+            <div><div class="muted">Expire ho chuki</div><b class="${expN ? "exp-bad" : ""}">${expN} batch</b><div class="muted">${inr(expV)}</div></div>
+            <div><div class="muted">Minus stock (Marg)</div><b class="${negN ? "exp-bad" : ""}">${negN} batch</b></div>
+        </div></div>`;
+}
+
+
+/* =========================================================
    9. INIT
 ========================================================= */
 function showLogin(msg){
@@ -803,6 +1431,7 @@ function showLogin(msg){
     $("listView").hidden = true;
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
+    $("importView").hidden = true;
     $("loginView").hidden = false;
     showMsg($("loginMsg"), msg || "");
 }
@@ -822,6 +1451,7 @@ async function startApp(){
         await loadData();
         visibleCount = CFG.LIST_LIMIT;
         renderList();
+        refreshStockSummary();
     }catch(e){
         if(!session){ showLogin(e.message); return; }
         showMsg($("listMsg"), e.message);
@@ -866,6 +1496,16 @@ function setupEvents(){
 
     $("backBtn").addEventListener("click", showList);
 
+    // Marg import
+    $("impOpenBtn").addEventListener("click", openImportView);
+    $("impBackBtn").addEventListener("click", showList);
+    $("importView").addEventListener("click", e => {
+        if(e.target.id === "impCheckBtn") checkImport();
+        else if(e.target.id === "impConfirmBtn") applyImport();
+        else if(e.target.id === "impCancelBtn"){ impPlan = null; $("impPreview").innerHTML = ""; }
+        else if(e.target.id === "impUndoBtn") undoImport();
+    });
+
     // Invoice match
     $("invOpenBtn").addEventListener("click", openInvoiceView);
     $("invBackBtn").addEventListener("click", showList);
@@ -895,7 +1535,10 @@ function setupEvents(){
         }
     });
     $("detailBody").addEventListener("input", e => { if(e.target.id && e.target.id.startsWith("f_")) updateCalc(); });
-    $("detailBody").addEventListener("change", e => { if(e.target.id === "typeSel") setDrugType(e.target.value); });
+    $("detailBody").addEventListener("change", e => {
+        if(e.target.id === "typeSel") setDrugType(e.target.value);
+        if(e.target.id === "webToggle") setWebsiteVisible(e.target.checked);
+    });
 }
 
 setupEvents();
