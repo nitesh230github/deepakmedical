@@ -453,16 +453,19 @@ function renderDetail(){
         const diff = b.batch_mrp != null && Number(b.batch_mrp) !== Number(p.price);
         return `<tr>
             <td><b>${esc(b.batch_no)}</b></td>
+            <td>${esc(b.packing) || "-"}</td>
             <td>${rs(b.purchase_rate)}</td>
             <td>${b.discount_pct ? b.discount_pct + "%" : "-"}</td>
             <td>${b.scheme_buy > 0 && b.scheme_free > 0 ? b.scheme_buy + "+" + b.scheme_free : "-"}</td>
             <td><b>${rs(b.effective_rate)}</b></td>
+            <td>${rs(b.old_mrp)}</td>
             <td>${rs(b.batch_mrp)}${diff ? ` <span class="chip warn">MRP alag</span>` : ""}</td>
             <td><b>${rs(b.sell_price)}</b></td>
             <td>${b.margin_pct != null ? b.margin_pct + "%" : "-"}</td>
             <td>${rs(b.wholesale_rate)}</td>
             <td class="${expiryClass(b.expiry_date)}">${fmtExpiry(b.expiry_date)}</td>
             <td>${b.quantity ?? 0}</td>
+            <td>${esc(b.invoice_no) || "-"}</td>
             <td>
                 <button class="small ghost" data-act="edit" data-id="${b.id}">Edit</button>
                 ${diff ? `<button class="small" data-act="setmrp" data-id="${b.id}">Website MRP ye karo</button>` : ""}
@@ -475,7 +478,7 @@ function renderDetail(){
         <div class="card">
             <b>Batches</b> <span class="muted">(pehle expire hone wali upar)</span>
             ${batches.length ? `<div class="tbl-wrap"><table>
-                <tr><th>Batch</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>Asli rate</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Qty</th><th></th></tr>
+                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>Asli rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Qty</th><th>Invoice</th><th></th></tr>
                 ${rows}</table></div>` : `<div class="muted" style="margin-top:6px">Abhi koi batch nahi. Neeche se jodo.</div>`}
         </div>`;
 
@@ -494,7 +497,9 @@ function batchFormHTML(){
                 <div><label>Discount %</label><input id="f_discount_pct" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Scheme: kharido</label><input id="f_scheme_buy" type="number" inputmode="numeric" placeholder="9"></div>
                 <div><label>Scheme: free</label><input id="f_scheme_free" type="number" inputmode="numeric" placeholder="1"></div>
-                <div><label>Batch MRP</label><input id="f_batch_mrp" type="number" step="0.01" inputmode="decimal"></div>
+                <div><label>Batch MRP (naya)</label><input id="f_batch_mrp" type="number" step="0.01" inputmode="decimal"></div>
+                <div><label>Old MRP (purani batch ka, agar badla ho)</label><input id="f_old_mrp" type="number" step="0.01" inputmode="decimal"></div>
+                <div><label>Packing (is batch ki)</label><input id="f_packing"></div>
                 <div><label>Sell price (aap kitne me doge)</label><input id="f_sell_price" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Wholesale rate</label><input id="f_wholesale_rate" type="number" step="0.01" inputmode="decimal"></div>
                 <div><label>Expiry (mahina)</label><input id="f_expiry" type="month"></div>
@@ -504,6 +509,7 @@ function batchFormHTML(){
                 <summary>Aur details (supplier, date, notes)</summary>
                 <div class="grid">
                     <div><label>Supplier</label><input id="f_supplier"></div>
+                    <div><label>Invoice No.</label><input id="f_invoice_no"></div>
                     <div><label>Purchase date</label><input id="f_purchase_date" type="date"></div>
                 </div>
                 <div style="margin-top:8px"><label>Notes</label><input id="f_notes"></div>
@@ -516,13 +522,16 @@ function batchFormHTML(){
         </div>`;
 }
 
-const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","batch_mrp","sell_price","wholesale_rate","quantity","supplier","purchase_date","notes"];
+const FORM_FIELDS = ["batch_no","purchase_rate","discount_pct","scheme_buy","scheme_free","batch_mrp","old_mrp","packing","sell_price","wholesale_rate","quantity","supplier","invoice_no","purchase_date","notes"];
 
 /* Edit ke time form me purani values bharo (b = null ho to nayi batch: sirf MRP pehle se bhar do) */
 function fillForm(b){
     FORM_FIELDS.forEach(f => { $("f_" + f).value = b && b[f] != null ? b[f] : ""; });
     $("f_expiry").value = b && b.expiry_date ? b.expiry_date.slice(0,7) : "";
-    if(!b) $("f_batch_mrp").value = current.price ?? "";
+    if(!b){
+        $("f_batch_mrp").value = current.price ?? "";     // naya batch: MRP pehle se bhara (badla ho to change karo)
+        $("f_packing").value = current.packing ?? "";     // packing bhi product se
+    }
     $("formTitle").textContent = b ? "Batch edit: " + b.batch_no : "Nayi batch jodo";
     $("cancelEditBtn").hidden = !b;
 }
@@ -554,11 +563,14 @@ async function saveBatch(){
         scheme_buy: numOrNull($("f_scheme_buy").value) ?? 0,
         scheme_free: numOrNull($("f_scheme_free").value) ?? 0,
         batch_mrp: numOrNull($("f_batch_mrp").value),
+        old_mrp: numOrNull($("f_old_mrp").value),
+        packing: $("f_packing").value.trim() || null,
         sell_price: numOrNull($("f_sell_price").value),
         wholesale_rate: numOrNull($("f_wholesale_rate").value),
         expiry_date: monthToDate($("f_expiry").value),
         quantity: numOrNull($("f_quantity").value) ?? 0,
         supplier: $("f_supplier").value.trim() || null,
+        invoice_no: $("f_invoice_no").value.trim() || null,
         purchase_date: $("f_purchase_date").value || null,
         notes: $("f_notes").value.trim() || null,
         updated_at: new Date().toISOString()
