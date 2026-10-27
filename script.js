@@ -1717,14 +1717,8 @@ loadCart();
 
 setupEventListeners();
 
-fetch("products.json")
-    .then(response => {
-
-        if(!response.ok) throw new Error("HTTP " + response.status);
-
-        return response.json();
-
-    })
+// loadProducts() supabase.js me hai: pehle Supabase, na chale to products.json
+loadProducts()
     .then(initProducts)
     .catch(error => {
 

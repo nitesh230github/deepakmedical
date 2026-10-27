@@ -270,6 +270,99 @@
     });
 
 
+
+    /* ---------- LIVE PRICE & STOCK (Supabase se) ----------
+       Page ke andar jo price likha hai wo build ke time ka hota hai (purana ho sakta hai).
+       Page khulte hi Supabase se sirf is ek product ka price + stock laakar badal dete hain.
+       Supabase na chale / der kare to chup-chaap purani value dikhti rehti hai. */
+
+    const LIVE = {
+        URL: "https://isfjyivnypvfyaxoupvr.supabase.co",
+        KEY: "sb_publishable_Nu5xwGM8sQEvb7up33N9lw_5yQOx7M-",   // public key, yahan rakhna safe hai
+        TIMEOUT_MS: 5000
+    };
+
+    /* 94.69 -> "94.69", 85 -> "85", 8.8 -> "8.80" (build_product_pages.py ke money() jaisa) */
+    function formatMoney(value){
+
+        const n = Number(value);
+
+        return Number.isInteger(n) ? String(n) : n.toFixed(2);
+
+    }
+
+    /* Screen par price badlo */
+    function showLivePrice(price){
+
+        const el = document.querySelector(".pd-price");
+
+        if(el) el.innerHTML = `<span>MRP</span> ₹${formatMoney(price)}`;
+
+    }
+
+    /* Screen par In Stock / Out of Stock badge badlo */
+    function showLiveStock(inStock){
+
+        const badge = document.querySelector(".pd-badges .stock-badge");
+
+        if(!badge) return;
+
+        badge.className = "stock-badge " + (inStock ? "in-stock" : "out-of-stock");
+
+        badge.innerHTML = `<span class="stock-dot"></span>${inStock ? "In Stock" : "Out of Stock"}`;
+
+    }
+
+    async function refreshLiveData(){
+
+        if(!product || product.id === undefined || product.id === null) return;
+
+        const controller = new AbortController();
+
+        const timer = setTimeout(() => controller.abort(), LIVE.TIMEOUT_MS);
+
+        try{
+
+            const response = await fetch(
+                `${LIVE.URL}/rest/v1/products?select=price,in_stock&id=eq.${encodeURIComponent(product.id)}`,
+                { headers: { apikey: LIVE.KEY }, signal: controller.signal }
+            );
+
+            if(!response.ok) return;
+
+            const rows = await response.json();
+
+            if(!Array.isArray(rows) || rows.length === 0) return;
+
+            const live = rows[0];
+
+            // Neeche ka cart code yahi `product` use karta hai, isliye Add to Cart naye price par judega
+            product.price = Number(live.price);
+
+            product.inStock = live.in_stock !== false;
+
+            showLivePrice(product.price);
+
+            showLiveStock(product.inStock);
+
+            renderBuyArea();       // Out of Stock ho gaya ho to button badal jaaye
+
+        }catch(error){
+
+            // Network / timeout: koi baat nahi, page ki purani value dikhti rahegi
+
+        }finally{
+
+            clearTimeout(timer);
+
+        }
+
+    }
+
+    refreshLiveData();    
+
+
+
     /* ---------- Gallery: thumbnail click -> badi image badle ---------- */
 
     const mainImage = document.getElementById("pdMainImage");
