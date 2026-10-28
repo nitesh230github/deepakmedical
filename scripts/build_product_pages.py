@@ -2,15 +2,19 @@
 """
 build_product_pages.py - har product ka apna page banata hai.
 
-products.json padhta hai aur banata hai:
+Data kahan se: Supabase (flag --from-supabase) ya products.json (flag ke bina).
+  python scripts/build_product_pages.py --from-supabase     <- asli (GitHub workflow yahi chalata hai)
+  python scripts/build_product_pages.py                     <- purani products.json se
+
+Ye banata hai:
   medicine/<slug>/index.html   -> har product ka page (jaise /medicine/calpol-650-tab/)
   sitemap.xml                  -> home + saare product pages (Google ke liye)
-  products.json                -> har product me "url" field jod deta hai (homepage isi se link banata hai)
+  products.json                -> har product me "url" field jod deta hai (backup file)
+  built-pages.json             -> kin products ke page bane (homepage isi se link lagata hai, 404 se bachne ke liye)
 
-Repo ke root folder se chalao:
-    python scripts/build_product_pages.py
+Repo ke root folder se chalao.
 
-products.json me ye optional fields use hote hain (Excel me column bana do):
+Data me ye optional fields use hote hain:
     description : apna likha description. Khaali ho to auto template banta hai.
     rx          : "no" / "n" / "0" / false likhoge to Rx hat jaayega. Khaali ya kuch aur = Rx (default).
     slug        : URL ka naam khud tay karna ho to (warna naam se banta hai).
@@ -26,6 +30,7 @@ import os
 import re
 import shutil
 import sys
+import urllib.request
 from datetime import date
 from urllib.parse import quote
 
@@ -38,16 +43,16 @@ SHOP_NAME = "Deepak Medical Agency"
 PRODUCTS_JSON = "products.json"
 OUT_DIR = "medicine"
 SITEMAP = "sitemap.xml"
-MAX_SIMILAR = 12                      # similar salt wale kitne products dikhane hain
 BUILT_PAGES = "built-pages.json"      # kin products ke page bane (homepage isi se link lagata hai)
+MAX_SIMILAR = 12                      # similar salt wale kitne products dikhane hain
+
 # --- Supabase (products ka asli data) ---
 # Ye URL aur publishable key public hain, repo me rakhna safe hai.
 # (Secret / service_role key yahan kabhi mat daalna.)
 SUPABASE_URL = "https://isfjyivnypvfyaxoupvr.supabase.co"
 SUPABASE_KEY = "sb_publishable_Nu5xwGM8sQEvb7up33N9lw_5yQOx7M-"
 SUPABASE_TABLE = "products"
-SUPABASE_BATCH = 1000          # Supabase ek baar me max 1000 rows deta hai
-
+SUPABASE_BATCH = 1000                 # Supabase ek baar me max 1000 rows deta hai
 
 CATEGORY_LABELS = {
     "TABLET_CAP": "Tablets & Capsules",
@@ -83,6 +88,69 @@ FORM_PATTERNS = [
 ]
 
 e = html.escape          # HTML me safe text
+
+
+# ---------------------------------------------------------
+# DATA LOAD (Supabase ya products.json)
+# ---------------------------------------------------------
+def _http_get_json(url):
+    """Supabase se JSON mangta hai."""
+    req = urllib.request.Request(url, headers={"apikey": SUPABASE_KEY})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.load(resp)
+
+
+def row_to_product(row):
+    """Supabase ki row -> wahi format jo products.json me hota tha (taaki baaki script na badle)."""
+    images = [i for i in (row.get("images") or []) if i]
+    product = {
+        "id": row["id"],
+        "name": row["name"],
+        "company": row.get("company"),
+        "price": float(row["price"]) if row.get("price") is not None else 0,
+        "category": row.get("category"),
+        "packing": row.get("packing"),
+        "saltContent": row.get("salt_content"),
+        "uses": row.get("uses"),
+        "bestseller": row.get("bestseller") is True,
+        "inStock": row.get("in_stock") is not False,
+        "discount": row.get("discount"),
+        "scheme": row.get("scheme"),
+        "rx": row.get("rx") is True,
+        "description": row.get("description") or "",
+        "image": images[0] if images else "",
+        "slug": row.get("slug"),
+    }
+    if len(images) > 1:
+        product["images"] = images        # 1 se zyada images ho tabhi list jodo
+    return product
+
+
+def fetch_products_from_supabase():
+    """Saare VISIBLE products Supabase se (1000-1000 ke batch me).
+    Jo products "website par dikhao" = false hain, wo public key se dikhte hi nahi."""
+    rows, offset = [], 0
+    while True:
+        url = (f"{SUPABASE_URL}/rest/v1/{SUPABASE_TABLE}"
+               f"?select=*&order=id.asc&limit={SUPABASE_BATCH}&offset={offset}")
+        batch = _http_get_json(url)
+        rows.extend(batch)
+        if len(batch) < SUPABASE_BATCH:
+            break
+        offset += SUPABASE_BATCH
+    if not rows:
+        sys.exit("Supabase se koi product nahi mila, isliye pages nahi banaye (purane pages safe hain).")
+    return [row_to_product(r) for r in rows]
+
+
+def load_products():
+    """--from-supabase flag ho to Supabase se, warna purani products.json se."""
+    if "--from-supabase" in sys.argv:
+        return fetch_products_from_supabase()
+    if not os.path.exists(PRODUCTS_JSON):
+        sys.exit(f"{PRODUCTS_JSON} nahi mila. Script ko repo ke root folder se chalao.")
+    with open(PRODUCTS_JSON, encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 # ---------------------------------------------------------
@@ -204,69 +272,6 @@ def json_ld(data):
 def short(text, limit=160):
     text = clean_text(text)
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
-
-
-
-import urllib.request     # (ye line file ke sabse upar baaki imports ke saath bhi daal sakte ho)
-
-
-def _http_get_json(url):
-    """Supabase se JSON mangta hai."""
-    req = urllib.request.Request(url, headers={"apikey": SUPABASE_KEY})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.load(resp)
-
-
-def row_to_product(row):
-    """Supabase ki row -> wahi format jo products.json me hota tha (taaki baaki script na badle)."""
-    images = [i for i in (row.get("images") or []) if i]
-    product = {
-        "id": row["id"],
-        "name": row["name"],
-        "company": row.get("company"),
-        "price": float(row["price"]) if row.get("price") is not None else 0,
-        "category": row.get("category"),
-        "packing": row.get("packing"),
-        "saltContent": row.get("salt_content"),
-        "uses": row.get("uses"),
-        "bestseller": row.get("bestseller") is True,
-        "inStock": row.get("in_stock") is not False,
-        "discount": row.get("discount"),
-        "scheme": row.get("scheme"),
-        "rx": row.get("rx") is True,
-        "description": row.get("description") or "",
-        "image": images[0] if images else "",
-        "slug": row.get("slug"),
-    }
-    if len(images) > 1:
-        product["images"] = images        # 1 se zyada images ho tabhi list jodo
-    return product
-
-
-def fetch_products_from_supabase():
-    """Saare products Supabase se (1000-1000 ke batch me)."""
-    rows, offset = [], 0
-    while True:
-        url = (f"{SUPABASE_URL}/rest/v1/{SUPABASE_TABLE}"
-               f"?select=*&order=id.asc&limit={SUPABASE_BATCH}&offset={offset}")
-        batch = _http_get_json(url)
-        rows.extend(batch)
-        if len(batch) < SUPABASE_BATCH:
-            break
-        offset += SUPABASE_BATCH
-    if not rows:
-        sys.exit("Supabase se koi product nahi mila, isliye pages nahi banaye (purane pages safe hain).")
-    return [row_to_product(r) for r in rows]
-
-
-def load_products():
-    """--from-supabase flag ho to Supabase se, warna purani products.json se."""
-    if "--from-supabase" in sys.argv:
-        return fetch_products_from_supabase()
-    if not os.path.exists(PRODUCTS_JSON):
-        sys.exit(f"{PRODUCTS_JSON} nahi mila. Script ko repo ke root folder se chalao.")
-    with open(PRODUCTS_JSON, encoding="utf-8") as fh:
-        return json.load(fh)
 
 
 # ---------------------------------------------------------
@@ -530,7 +535,8 @@ def build_page(p, similar, similar_total):
 # MAIN
 # ---------------------------------------------------------
 def main():
-       products = load_products()      # Supabase ya products.json (flag ke hisaab se)
+    # 0) Data: Supabase (--from-supabase) ya products.json
+    products = load_products()
 
     # 1) Har product ka slug / url (duplicate naam ho to id jod dete hain)
     used = set()
@@ -562,7 +568,7 @@ def main():
         with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as fh:
             fh.write(build_page(p, others[:MAX_SIMILAR], len(others)))
 
-    # 4) products.json me url jodo
+    # 4) products.json me url jodo (backup file)
     with open(PRODUCTS_JSON, "w", encoding="utf-8") as fh:
         json.dump(products, fh, ensure_ascii=False, indent=2)
 
@@ -575,17 +581,14 @@ def main():
             fh.write(f"  <url><loc>{e(u)}</loc><lastmod>{today}</lastmod></url>\n")
         fh.write("</urlset>\n")
 
+    # 6) Kin products ke page bane: homepage sirf unhi par link lagata hai (404 se bachne ke liye)
+    with open(BUILT_PAGES, "w", encoding="utf-8") as fh:
+        json.dump(sorted(p["slug"] for p in products), fh, ensure_ascii=False, separators=(",", ":"))
+
     with_similar = sum(1 for p in products if len(groups.get(salt_key(p.get('saltContent')), [])) > 1)
     print(f"{len(products)} product pages bane -> {OUT_DIR}/")
     print(f"{with_similar} products ke paas 'similar salt composition' section hai")
-    print(f"{SITEMAP} update hua ({len(urls)} URLs)")
-
-    
-    
-    # 6) add link to product card when product page has been built
-    # Kin products ke page bane: homepage sirf unhi par link lagata hai (404 se bachne ke liye)
-    with open(BUILT_PAGES, "w", encoding="utf-8") as fh:
-        json.dump(sorted(p["slug"] for p in products), fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"{SITEMAP} update hua ({len(urls)} URLs), {BUILT_PAGES} update hua")
 
 
 if __name__ == "__main__":
