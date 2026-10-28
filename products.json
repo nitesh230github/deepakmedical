@@ -4529,8 +4529,12 @@
     "scheme": null,
     "rx": true,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/aziwok1.jpg",
     "slug": "aziwok-syp",
+    "images": [
+      "https://deepakmedical.vercel.app/images/aziwok1.jpg",
+      "https://deepakmedical.vercel.app/images/aziwok2.jpg"
+    ],
     "url": "/medicine/aziwok-syp/"
   },
   {
@@ -5099,7 +5103,7 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/amlycure_ds_100_syp.jpg",
     "slug": "amlycure-ds-syrup-100ml-410",
     "url": "/medicine/amlycure-ds-syrup-100ml-410/"
   },
@@ -5118,7 +5122,7 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/amyron_syp.jpg",
     "slug": "amyron-syrup-200ml-411",
     "url": "/medicine/amyron-syrup-200ml-411/"
   },
