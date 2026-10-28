@@ -42,9 +42,15 @@ const SUPABASE_CONFIG = {
     // Itni der (ms) me jawab na aaye to backup (products.json) use hoga
     TIMEOUT_MS: 8000,
 
-    // Abhi-abhi add hue product ka /medicine/ page 1-2 minute baad banta hai.
-    // Tab tak uska link nahi lagate (404 se bachne ke liye). Itne ms ke baad link lag jaata hai.
+    // Kin products ke /medicine/ page ban chuke hain: build script ye list "built-pages.json" me likhti hai.
+    // Homepage sirf unhi products par link lagata hai (jinka page nahi bana, unpar link nahi = 404 nahi).
+    BUILT_PAGES_JSON: "built-pages.json",
+
+    // Agar built-pages.json mile hi nahi (pehli baar), to purana tareeka: itne ms se naye product par link nahi.
     NEW_PRODUCT_NO_PAGE_MS: 15 * 60 * 1000,
+
+    // Jis product me image nahi, uski jagah ye dikhao (broken image icon nahi)
+    PLACEHOLDER_IMAGE: "images/website_images/logo.png",
 
     // Backup file
     FALLBACK_JSON: "products.json"
@@ -82,14 +88,20 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = SUPABASE_CONFIG.T
    Isse script.js ka baaki code ko chhuna nahi padta.
 ========================================================= */
 
-function mapRowToProduct(row){
+function mapRowToProduct(row, builtSlugs){
 
     const images = Array.isArray(row.images) ? row.images.filter(Boolean) : [];
 
-    // Naya product? (abhi uska /medicine/ page nahi bana hoga)
-    const ageMs = Date.now() - new Date(row.created_at).getTime();
-
-    const hasPage = row.slug && !(ageMs >= 0 && ageMs < SUPABASE_CONFIG.NEW_PRODUCT_NO_PAGE_MS);
+    // Is product ka /medicine/ page bana hai?
+    //   builtSlugs mili (Set) -> sirf wahi jinka page sach me bana hai
+    //   nahi mili            -> purana tareeka (naya product 15 min tak bina link)
+    let hasPage;
+    if(builtSlugs){
+        hasPage = !!row.slug && builtSlugs.has(row.slug);
+    }else{
+        const ageMs = Date.now() - new Date(row.created_at).getTime();
+        hasPage = !!row.slug && !(ageMs >= 0 && ageMs < SUPABASE_CONFIG.NEW_PRODUCT_NO_PAGE_MS);
+    }
 
     return {
         id:          row.id,
@@ -106,7 +118,7 @@ function mapRowToProduct(row){
         scheme:      row.scheme,
         rx:          row.rx === true,
         images:      images,
-        image:       images[0] || "",
+        image:       images[0] || SUPABASE_CONFIG.PLACEHOLDER_IMAGE,
         slug:        row.slug,
         url:         hasPage ? `/medicine/${row.slug}/` : null    // null = product page link nahi (image zoom chalega)
     };
@@ -118,9 +130,32 @@ function mapRowToProduct(row){
    4. LOAD FROM SUPABASE
 ========================================================= */
 
+/* built-pages.json: jin products ke page ban chuke hain unke slugs (na mile to null) */
+async function loadBuiltSlugs(){
+
+    try{
+
+        const response = await fetchWithTimeout(SUPABASE_CONFIG.BUILT_PAGES_JSON, { cache: "no-cache" }, 4000);
+
+        if(!response.ok) return null;
+
+        const list = await response.json();
+
+        return Array.isArray(list) ? new Set(list) : null;
+
+    }catch(error){
+
+        return null;
+
+    }
+
+}
+
 async function loadFromSupabase(){
 
     const all = [];
+
+    const builtSlugs = await loadBuiltSlugs();
 
     for(let offset = 0; ; offset += SUPABASE_CONFIG.BATCH_SIZE){
 
@@ -149,7 +184,7 @@ async function loadFromSupabase(){
     // Table khaali aaye to ise galti maano (warna customer ko blank site dikhti)
     if(all.length === 0) throw new Error("Supabase me koi product nahi mila");
 
-    return all.map(mapRowToProduct);
+    return all.map(row => mapRowToProduct(row, builtSlugs));
 
 }
 
