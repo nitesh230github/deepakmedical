@@ -55,6 +55,12 @@ table.bt td.sup{ max-width:90px; overflow:hidden; text-overflow:ellipsis; }
 .kv{ display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:8px; }
 .kv span{ display:block; font-size:11px; color:var(--mute); } .kv b{ font-size:14px; word-break:break-word; }
 @media (min-width:700px){ .kv{ grid-template-columns:repeat(4,1fr); } }
+.imgs{ display:flex; gap:10px; flex-wrap:wrap; }
+.imgs .im{ width:92px; text-align:center; font-size:11px; }
+.imgs .im img{ width:92px; height:92px; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.imgs .im button{ padding:2px 6px; margin:2px 1px 0; }
+details.card > summary{ cursor:pointer; margin:0; color:var(--txt); }
+textarea{ resize:vertical; }
 .role-badge{ background:#fff3cd; color:#7a5b00; padding:2px 8px; border-radius:12px; font-size:12px; margin-left:6px; }
 td.exp-soon{ color:var(--amber); font-weight:600; } td.exp-bad{ color:var(--red); font-weight:600; }
 .calc{ background:#f3f7ff; border:1px dashed #9db8e8; border-radius:8px; padding:8px 10px; margin-top:10px; font-size:14px; }
@@ -161,6 +167,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 <section id="detailView" hidden>
     <button class="ghost small" id="backBtn">← Wapas list</button>
     <div id="detailMsg"></div>
+    <div id="siteMsg"></div>
     <div id="detailBody"></div>
 </section>
 
@@ -182,6 +189,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      8b. INVOICE MATCH - invoice no. se saari batches jodkar bill total se match
      8c. MARG PARSE+PLAN - Marg report padhna, database se milakar plan banana
      8d. MARG IMPORT   - import screen, save, undo, inventory summary
+     8e. WEBSITE       - website details, images (Cloudinary), pages rebuild
      9. INIT          - page khulte hi shuru
 
    SECURITY: Yahan sirf PUBLISHABLE key hai (public hoti hai).
@@ -200,7 +208,16 @@ const CFG = {
     BATCH_SIZE: 1000,          // Supabase ek baar me max 1000 rows deta hai
     LIST_LIMIT: 60,            // list me ek baar me itne products dikhte hain (neeche scroll par agle itne aur aate hain)
     NEAR_EXPIRY_MONTHS: 3,     // chalu mahine ke BAAD ke itne mahine = "near expiry" (jaise Oct me: Nov, Dec, Jan)
-    SHOP_NAME: "Deepak Medical Agency"
+    SHOP_NAME: "Deepak Medical Agency",
+
+    // Product ki images yahan upload hoti hain (Cloudinary, unsigned preset)
+    CLOUDINARY_CLOUD: "ozt2hi1r",
+    CLOUDINARY_PRESET: "products_unsigned",
+    IMG_MAX_PX: 1000,              // upload se pehle image ki lambai/chaudai itne px tak chhoti
+
+    // "Website pages update karo": api/rebuild.js (Vercel function) GitHub workflow chalata hai
+    REBUILD_URL: "/api/rebuild",
+    REBUILD_COOLDOWN_MS: 60000     // itni der me dobara auto-trigger nahi (bar-bar na chale)
 };
 
 
@@ -554,7 +571,15 @@ async function openProduct(id){
     $("detailBody").innerHTML = `<div class="card muted">Loading...</div>`;
     window.scrollTo(0, 0);
     try{
-        batches = await api(`product_batches?product_id=eq.${id}&order=expiry_date.asc.nullslast`);
+        const [bs, prow] = await Promise.all([
+            api(`product_batches?product_id=eq.${id}&order=expiry_date.asc.nullslast`),
+            api(`products?id=eq.${id}&select=*`)
+        ]);
+        batches = bs;
+        if(prow && prow[0]) Object.assign(current, prow[0]);       // images, description, category, uses...
+        // Website card tabhi khula dikhe jab kuch karna baaki ho (chhupa hua ya image nahi)
+        webOpen = current.show_on_website === false || !(Array.isArray(current.images) && current.images.length);
+        showMsg($("siteMsg"), "");
         renderDetail();
     }catch(e){
         showMsg($("detailMsg"), e.message);
@@ -639,7 +664,7 @@ function renderDetail(){
         </div>`;
 
     // Owner: edit form.  Staff: sirf padhne wala "More details" box.
-    $("detailBody").innerHTML = quoteHTML + infoHTML + tableHTML + (isAdmin() ? batchFormHTML() : `<div id="batchDetailBox"></div>`);
+    $("detailBody").innerHTML = quoteHTML + infoHTML + websiteCardHTML() + tableHTML + (isAdmin() ? batchFormHTML() : `<div id="batchDetailBox"></div>`);
     if(isAdmin()){
         fillForm(batches.find(b => b.id === editingId) || null);
         updateCalc();
@@ -869,10 +894,21 @@ async function setDrugType(value){
 /* Website par dikhao / chhupao */
 async function setWebsiteVisible(visible){
     if(denyIfStaff($("detailMsg"))) return;
+    if(visible){
+        const missing = [];
+        if(!(Array.isArray(current.images) && current.images.length)) missing.push("image");
+        if(!current.packing) missing.push("packing");
+        if(!current.salt_content) missing.push("salt");
+        if(missing.length && !confirm("Abhi " + missing.join(", ") + " khaali hai. Phir bhi website par dikhana hai?\n(Neeche 'Website details & images' me bhar sakte ho)")){
+            $("webToggle").checked = false;
+            return;
+        }
+    }
     try{
         await api(`products?id=eq.${current.id}`, { method: "PATCH", body: { show_on_website: visible, updated_at: new Date().toISOString() } });
         current.show_on_website = visible;
         showMsg($("detailMsg"), visible ? "Website par dikhega ✔ (homepage par turant)" : "Website se chhup gaya ✔", "ok");
+        requestRebuild();
     }catch(e){
         $("webToggle").checked = !visible;
         showMsg($("detailMsg"), e.message);
@@ -890,6 +926,7 @@ async function setWebsiteMrp(id){
         current.price = Number(b.batch_mrp);
         renderDetail();
         showMsg($("detailMsg"), "Website MRP update ho gaya ✔ (homepage aur product page par turant dikhega)", "ok");
+        requestRebuild();
     }catch(e){ showMsg($("detailMsg"), e.message); }
 }
 
@@ -1562,6 +1599,202 @@ function renderStockSummary(){
 }
 
 
+
+/* =========================================================
+   8e. WEBSITE DETAILS + IMAGES + PAGES UPDATE
+   - Website par dikhne wali jaankari (naam, MRP, packing, salt, uses, description...) yahin se badlo
+   - Images Cloudinary par upload hoti hain, link database me save hota hai (GitHub me kuch nahi jaata)
+   - Badlaav ke baad /medicine/ pages dobara banane ke liye "rebuild" chalta hai
+========================================================= */
+let webOpen = false;           // "Website details" card khula hai ya nahi
+
+function websiteCardHTML(){
+    const p = current, dis = isAdmin() ? "" : "disabled";
+    const imgs = Array.isArray(p.images) ? p.images : [];
+    const cats = [["TABLET_CAP","Tablets & Capsules"],["LIQUID","Syrups & Liquids"],["CREAM_OINT","Creams & Ointments"],["DROP","Drops"],["OTHERS","Others"]];
+    const catOpts = cats.map(([v, l]) => `<option value="${v}" ${p.category === v ? "selected" : ""}>${l}</option>`).join("");
+    const status = (p.show_on_website === false ? "website par nahi" : "website par dikh raha") + " · " + imgs.length + " image";
+    return `
+        <details class="card" id="webCard" ${webOpen ? "open" : ""}>
+            <summary><b>🌐 Website details &amp; images</b> <span class="muted">(${status})</span></summary>
+            <div class="grid" style="margin-top:10px">
+                <div><label>Naam (website par)</label><input id="w_name" value="${esc(p.name)}" ${dis}></div>
+                <div><label>Company</label><input id="w_company" value="${esc(p.company)}" ${dis}></div>
+                <div><label>Packing</label><input id="w_packing" value="${esc(p.packing)}" ${dis}></div>
+                <div><label>Category</label><select id="w_category" ${dis}>${catOpts}</select></div>
+                <div><label>Website MRP (₹)</label><input id="w_price" type="number" step="0.01" inputmode="decimal" value="${esc(p.price)}" ${dis}></div>
+            </div>
+            <div style="margin-top:8px"><label>Salt composition</label><input id="w_salt" value="${esc(p.salt_content)}" ${dis}></div>
+            <div style="margin-top:8px"><label>Uses</label><input id="w_uses" value="${esc(p.uses)}" ${dis}></div>
+            <div style="margin-top:8px"><label>Description (khaali chhodo to apne aap ban jayega)</label><textarea id="w_desc" rows="3" ${dis}>${esc(p.description)}</textarea></div>
+            <div class="row" style="margin-top:8px;font-size:14px">
+                <label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input type="checkbox" id="w_best" style="width:auto" ${p.bestseller ? "checked" : ""} ${dis}> Bestseller</label>
+                <label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input type="checkbox" id="w_rx" style="width:auto" ${p.rx ? "checked" : ""} ${dis}> Rx (prescription)</label>
+                <label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input type="checkbox" id="w_instock" style="width:auto" ${p.in_stock === false ? "" : "checked"} ${dis}> In stock (website par)</label>
+            </div>
+            ${isAdmin() ? `<div class="row" style="margin-top:10px">
+                <button id="webSaveBtn">Save website details</button>
+                <button class="ghost" id="rebuildBtn">🔄 Website pages abhi update karo</button>
+            </div>` : ""}
+            <div class="muted" style="margin-top:6px">Homepage par badlaav turant dikhta hai. Product ka /medicine/ page 2-3 minute me ban jata hai.</div>
+            <div id="imgCard" style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)">${imagesInnerHTML()}</div>
+        </details>`;
+}
+
+function imagesInnerHTML(){
+    const imgs = Array.isArray(current.images) ? current.images : [];
+    const thumbs = imgs.map((u, i) => `
+        <div class="im"><img src="${esc(u)}" alt="" loading="lazy">
+            ${i === 0 ? "<div><b>Main</b></div>" : ""}
+            ${isAdmin() ? `<div>
+                <button class="small ghost" data-img="left" data-i="${i}" ${i === 0 ? "disabled" : ""}>◀</button><button class="small ghost" data-img="right" data-i="${i}" ${i === imgs.length - 1 ? "disabled" : ""}>▶</button><button class="small danger" data-img="del" data-i="${i}">✕</button>
+            </div>` : ""}
+        </div>`).join("");
+    return `<b>📷 Images</b> <span class="muted">(pehli image main hoti hai)</span>
+        <div class="imgs" style="margin-top:8px">${thumbs || `<span class="muted">Abhi koi image nahi. Website par logo dikhega.</span>`}</div>
+        ${isAdmin() ? `<div style="margin-top:10px"><label>Nayi images chuno (ek ya zyada, photo bhi kheench sakte ho)</label>
+            <input type="file" id="imgInput" accept="image/*" multiple></div><div class="muted" id="imgStatus"></div>` : ""}`;
+}
+
+/* Website ki jaankari save */
+async function saveWebsite(){
+    if(denyIfStaff($("detailMsg"))) return;
+    const name = $("w_name").value.trim();
+    const price = numOrNull($("w_price").value);
+    if(!name){ showMsg($("detailMsg"), "Naam zaroori hai"); return; }
+    if(price === null || price < 0){ showMsg($("detailMsg"), "MRP sahi daalo"); return; }
+
+    const body = {
+        name,
+        company: $("w_company").value.trim() || null,
+        packing: $("w_packing").value.trim() || null,
+        category: $("w_category").value,
+        price,
+        salt_content: $("w_salt").value.trim() || null,
+        uses: $("w_uses").value.trim() || null,
+        description: $("w_desc").value.trim(),
+        bestseller: $("w_best").checked,
+        rx: $("w_rx").checked,
+        in_stock: $("w_instock").checked,
+        updated_at: new Date().toISOString()
+    };
+    $("webSaveBtn").disabled = true;
+    try{
+        await api(`products?id=eq.${current.id}`, { method: "PATCH", body });
+        Object.assign(current, body);                  // list me bhi naya naam/MRP dikhe
+        renderDetail();
+        showMsg($("detailMsg"), "Website details save ho gayi ✔", "ok");
+        requestRebuild();
+    }catch(e){
+        showMsg($("detailMsg"), e.message);
+        const b = $("webSaveBtn"); if(b) b.disabled = false;
+    }
+}
+
+/* Upload se pehle image ko chhota karo (tez upload, kam jagah). Na ho paye to asli file hi bhej do. */
+async function compressImage(file){
+    try{
+        const bmp = await createImageBitmap(file);
+        const scale = Math.min(1, CFG.IMG_MAX_PX / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(bmp.width * scale);
+        c.height = Math.round(bmp.height * scale);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";                        // transparent PNG ka peeche safed rahe (kaala na ho)
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(bmp, 0, 0, c.width, c.height);
+        const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.85));
+        return blob && blob.size < file.size * 1.2 ? blob : file;
+    }catch(e){
+        return file;
+    }
+}
+
+async function uploadToCloudinary(file){
+    const fd = new FormData();
+    fd.append("file", file, file.name || "photo.jpg");
+    fd.append("upload_preset", CFG.CLOUDINARY_PRESET);
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD}/image/upload`, { method: "POST", body: fd });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.secure_url){
+        throw new Error("Image upload fail: " + ((data.error && data.error.message) || res.status));
+    }
+    // f_auto,q_auto,w_900: Cloudinary khud best format (webp) aur halka size bhejta hai
+    return data.secure_url.replace("/upload/", "/upload/f_auto,q_auto,w_900/");
+}
+
+async function uploadImages(fileList){
+    if(denyIfStaff($("detailMsg"))) return;
+    const files = [...fileList];
+    if(!files.length) return;
+    const status = $("imgStatus");
+    const urls = [];
+    try{
+        for(let i = 0; i < files.length; i++){
+            status.textContent = `Upload ho rahi hai ${i + 1}/${files.length}...`;
+            urls.push(await uploadToCloudinary(await compressImage(files[i])));
+        }
+        await saveImages([...(Array.isArray(current.images) ? current.images : []), ...urls]);
+        showMsg($("detailMsg"), `${urls.length} image jud gayi ✔`, "ok");
+    }catch(e){
+        showMsg($("detailMsg"), e.message);
+        if(urls.length){                               // jo upload ho chuki unhe to save kar do
+            try{ await saveImages([...(Array.isArray(current.images) ? current.images : []), ...urls]); }catch(e2){}
+        }
+    }
+    const st = $("imgStatus"); if(st) st.textContent = "";
+}
+
+/* Images ki list database me save, phir sirf image wala hissa dobara dikhao */
+async function saveImages(list){
+    await api(`products?id=eq.${current.id}`, { method: "PATCH", body: { images: list, updated_at: new Date().toISOString() } });
+    current.images = list;
+    $("imgCard").innerHTML = imagesInnerHTML();
+    requestRebuild();
+}
+
+async function imageAction(act, i){
+    if(denyIfStaff($("detailMsg"))) return;
+    const list = [...(current.images || [])];
+    if(act === "del"){
+        if(!confirm("Ye image product se hata dein? (Cloudinary me file rehti hai)")) return;
+        list.splice(i, 1);
+    }else if(act === "left" && i > 0){
+        [list[i - 1], list[i]] = [list[i], list[i - 1]];
+    }else if(act === "right" && i < list.length - 1){
+        [list[i + 1], list[i]] = [list[i], list[i + 1]];
+    }else return;
+    try{ await saveImages(list); }catch(e){ showMsg($("detailMsg"), e.message); }
+}
+
+/* GitHub workflow chalao: /medicine/ pages, sitemap aur products.json dobara bante hain */
+let lastRebuildAt = 0;
+
+async function requestRebuild(force = false){
+    const box = $("siteMsg");
+    if(!isAdmin()) return;
+    if(!force && Date.now() - lastRebuildAt < CFG.REBUILD_COOLDOWN_MS){
+        showMsg(box, "Website pages ka update pehle hi shuru ho chuka hai (ek minute ruko).", "ok");
+        return;
+    }
+    try{
+        await ensureToken();
+        const res = await fetch(CFG.REBUILD_URL, { method: "POST", headers: { Authorization: "Bearer " + session.access_token } });
+        if(res.ok){
+            lastRebuildAt = Date.now();
+            showMsg(box, "Website pages update shuru ho gaye. 2-3 minute me /medicine/ page taiyar (homepage par badlaav abhi dikhta hai).", "ok");
+        }else if(res.status === 404){
+            showMsg(box, "Auto-update abhi set nahi hai. Pages har 15 minute me apne aap ban jate hain.", "ok");
+        }else{
+            const d = await res.json().catch(() => ({}));
+            showMsg(box, "Pages update nahi ho paye: " + (d.error || res.status) + ". Pages 15 minute me apne aap ban jayenge.");
+        }
+    }catch(e){
+        showMsg(box, "Pages update nahi ho paye: " + e.message);
+    }
+}
+
+
 /* =========================================================
    9. INIT
 ========================================================= */
@@ -1672,6 +1905,10 @@ function setupEvents(){
         if(e.target.id === "saveBatchBtn") return saveBatch();
         if(e.target.id === "copyMsgBtn") return copyQuoteMessage();
         if(e.target.id === "cancelEditBtn"){ editingId = null; return fillForm(null), updateCalc(); }
+        if(e.target.id === "webSaveBtn") return saveWebsite();
+        if(e.target.id === "rebuildBtn") return requestRebuild(true);
+        const im = e.target.closest("[data-img]");
+        if(im) return imageAction(im.dataset.img, Number(im.dataset.i));
         if(e.target.id === "delBatchBtn") return deleteBatch(editingId);
         if(e.target.id === "setMrpBtn") return setWebsiteMrp(editingId);
         const btn = e.target.closest("[data-act]");
@@ -1689,7 +1926,10 @@ function setupEvents(){
     $("detailBody").addEventListener("change", e => {
         if(e.target.id === "typeSel") setDrugType(e.target.value);
         if(e.target.id === "webToggle") setWebsiteVisible(e.target.checked);
+        if(e.target.id === "imgInput"){ const f = [...e.target.files]; e.target.value = ""; uploadImages(f); }
     });
+    // "Website details" card khula/band yaad rakho (save ke baad phir se na band ho)
+    $("detailBody").addEventListener("toggle", e => { if(e.target.id === "webCard") webOpen = e.target.open; }, true);
 }
 
 setupEvents();
