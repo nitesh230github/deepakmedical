@@ -3191,7 +3191,7 @@
     "scheme": null,
     "rx": true,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/taxim_o_200_tab_box.jpg",
     "slug": "taxim-o-200-tab",
     "url": "/medicine/taxim-o-200-tab/"
   },
@@ -3495,8 +3495,12 @@
     "scheme": null,
     "rx": true,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/earwell_drop_box.jpg",
     "slug": "earwell-drop",
+    "images": [
+      "https://deepakmedical.vercel.app/images/earwell_drop_box.jpg",
+      "https://deepakmedical.vercel.app/images/earwell_drop.jpg"
+    ],
     "url": "/medicine/earwell-drop/"
   },
   {
@@ -4407,8 +4411,12 @@
     "scheme": null,
     "rx": true,
     "description": "",
-    "image": "",
+    "image": "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_1.jpg",
     "slug": "glycodin-syp",
+    "images": [
+      "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_1.jpg",
+      "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_2.jpg.jpg"
+    ],
     "url": "/medicine/glycodin-syp/"
   },
   {
