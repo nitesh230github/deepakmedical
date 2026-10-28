@@ -4487,11 +4487,11 @@
     "scheme": null,
     "rx": true,
     "description": "",
-    "image": "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_1.jpg",
+    "image": "https://deepakmedical.vercel.app/images/glycodin_100_syp_1.jpg",
     "slug": "glycodin-syp",
     "images": [
-      "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_1.jpg",
-      "https://deepakmedical.vercel.app/images/glycodin_100ml_syp_2.jpg.jpg"
+      "https://deepakmedical.vercel.app/images/glycodin_100_syp_1.jpg",
+      "https://deepakmedical.vercel.app/images/glycodin_100_syp_2.jpg.jpg"
     ],
     "url": "/medicine/glycodin-syp/"
   },
