@@ -3,23 +3,21 @@
 #   - medicine/<naam>/index.html  (har product ka page)
 #   - sitemap.xml
 #   - products.json               (backup file, Supabase band ho to site isi se chalti hai)
+#   - built-pages.json            (kin products ke page bane hain: homepage isi se link lagata hai)
 #
 # Kab chalta hai:
-#   1) Actions tab -> "Run workflow" button (manual)
-#   2) Har 6 ghante me apne aap (backup)
-#   3) Baad me: owner page se product save karte hi (repository_dispatch)
-#   4) TEST ke liye: is file ko supabase-test branch par push karte hi (neeche "push" wala hissa)
+#   1) Owner page se product save karte hi (api/rebuild.js isse chalata hai)   <- sabse tez
+#   2) Actions tab -> "Run workflow" button (manual)
+#   3) Har 15 minute me apne aap (backup: agar upar wala set nahi hai ya fail ho)
 # =========================================================
 name: Rebuild product pages from Supabase
 
 on:
-  # --- TEST ONLY: sirf supabase-test branch par is file ke push par chalega.
-
-  workflow_dispatch:            # Actions tab se manual
-  repository_dispatch:          # owner page se auto-trigger (Phase 4)
+  workflow_dispatch:            # Actions tab se manual + api/rebuild.js se
+  repository_dispatch:
     types: [products-updated]
   schedule:
-    - cron: "30 */6 * * *"      # backup: har 6 ghante
+    - cron: "*/15 * * * *"      # backup: har 15 minute (kuch badla na ho to commit nahi hota)
 
 permissions:
   contents: write               # banaye hue pages repo me save karne ke liye
@@ -48,7 +46,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # -A: hataye gaye products ke purane pages bhi repo se hat jaayenge
-          git add -A products.json sitemap.xml medicine
+          git add -A products.json sitemap.xml built-pages.json medicine
           if git diff --cached --quiet; then
             echo "Koi change nahi"
           else
