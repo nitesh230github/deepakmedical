@@ -14,11 +14,6 @@ name: Rebuild product pages from Supabase
 
 on:
   # --- TEST ONLY: sirf supabase-test branch par is file ke push par chalega.
-  #     main me merge hone ke baad ye 4 lines hata sakte ho.
-  push:
-    branches: [supabase-test]
-    paths:
-      - ".github/workflows/rebuild-pages.yml"
 
   workflow_dispatch:            # Actions tab se manual
   repository_dispatch:          # owner page se auto-trigger (Phase 4)
