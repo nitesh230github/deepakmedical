@@ -44,6 +44,18 @@ main{ max-width:900px; margin:0 auto; padding:12px; }
 .quote{ background:#e6f4ea; border-color:#b7dcc6; } .quote b{ font-size:17px; }
 .tbl-wrap{ overflow-x:auto; } table{ border-collapse:collapse; width:100%; font-size:13px; white-space:nowrap; }
 th, td{ padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; } th{ background:#fafafa; font-weight:600; }
+/* Batch table: chhoti font, pehla column (Batch + Edit/More button) scroll karne par bhi dikhta rahe */
+table.bt{ font-size:12px; }
+table.bt th, table.bt td{ padding:5px 6px; }
+table.bt th:first-child, table.bt td:first-child{ position:sticky; left:0; z-index:1; background:#fff; box-shadow:1px 0 0 var(--line); }
+table.bt th:first-child{ background:#fafafa; }
+table.bt tr.zero td{ color:#9a9a9a; }
+table.bt td.sup{ max-width:90px; overflow:hidden; text-overflow:ellipsis; }
+/* Batch ki poori details (readable) */
+.kv{ display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:8px; }
+.kv span{ display:block; font-size:11px; color:var(--mute); } .kv b{ font-size:14px; word-break:break-word; }
+@media (min-width:700px){ .kv{ grid-template-columns:repeat(4,1fr); } }
+.role-badge{ background:#fff3cd; color:#7a5b00; padding:2px 8px; border-radius:12px; font-size:12px; margin-left:6px; }
 td.exp-soon{ color:var(--amber); font-weight:600; } td.exp-bad{ color:var(--red); font-weight:600; }
 .calc{ background:#f3f7ff; border:1px dashed #9db8e8; border-radius:8px; padding:8px 10px; margin-top:10px; font-size:14px; }
 .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
@@ -61,7 +73,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      HEADER (login ke baad dikhta hai)
 ========================================================= -->
 <header class="bar" id="topBar" hidden>
-    <h1>🔐 Owner Panel</h1>
+    <h1 id="panelTitle">🔐 Owner Panel</h1>
     <button class="ghost small" id="logoutBtn">Logout</button>
 </header>
 
@@ -93,7 +105,9 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
                 <option value="has">Stock wale</option>
                 <option value="none">Stock nahi</option>
                 <option value="neg">Minus stock (Marg)</option>
-                <option value="soon">Expiry 3 mahine me</option>
+                <option value="soon">Near expiry (agle 3 mahine)</option>
+                <option value="month">Isi mahine expire</option>
+                <option value="expired">Expire ho chuki (stock me)</option>
                 <option value="hidden">Website par nahi dikh rahe</option>
                 <option value="notype">Type (generic/ethical) set nahi</option>
             </select>
@@ -185,7 +199,7 @@ const CFG = {
     SESSION_KEY: "dmaOwnerSession",
     BATCH_SIZE: 1000,          // Supabase ek baar me max 1000 rows deta hai
     LIST_LIMIT: 60,            // list me ek baar me itne products dikhte hain (neeche scroll par agle itne aur aate hain)
-    EXPIRY_SOON_DAYS: 120,      // itne din me expire = peela warning
+    NEAR_EXPIRY_MONTHS: 3,     // chalu mahine ke BAAD ke itne mahine = "near expiry" (jaise Oct me: Nov, Dec, Jan)
     SHOP_NAME: "Deepak Medical Agency"
 };
 
@@ -233,12 +247,34 @@ function daysLeft(dateStr){
     return Math.floor((new Date(dateStr + "T23:59:59") - new Date()) / 86400000);
 }
 
-/* Expiry ka rang: expire / jaldi / theek */
+/* ---------- Expiry ka MAHINE-WISE hisaab ----------
+   Expiry mahine ke aakhri din par set hoti hai, isliye din gin-ne ki jagah mahina gino:
+     expired = pichle mahine ya usse pehle     month = isi (chalu) mahine
+     near    = chalu mahine ke baad ke agle NEAR_EXPIRY_MONTHS mahine (Oct me: Nov, Dec, Jan)
+     ok      = uske baad */
+const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function monthIdx(dateStr){                       // "2027-01-31" -> saal*12 + mahina
+    return Number(dateStr.slice(0, 4)) * 12 + (Number(dateStr.slice(5, 7)) - 1);
+}
+function nowMonthIdx(){ const n = new Date(); return n.getFullYear() * 12 + n.getMonth(); }
+function monthLabel(idx){ return MONTH_NAMES[idx % 12] + " " + Math.floor(idx / 12); }
+function nearRangeLabel(){ const n = nowMonthIdx(); return monthLabel(n + 1) + " – " + monthLabel(n + CFG.NEAR_EXPIRY_MONTHS); }
+
+function expiryStatus(dateStr){
+    if(!dateStr) return null;
+    const diff = monthIdx(dateStr) - nowMonthIdx();
+    if(diff < 0) return "expired";
+    if(diff === 0) return "month";
+    if(diff <= CFG.NEAR_EXPIRY_MONTHS) return "near";
+    return "ok";
+}
+
+/* Expiry ka rang: expired / isi mahine = laal, near = peela */
 function expiryClass(dateStr){
-    const d = daysLeft(dateStr);
-    if(d === null) return "";
-    if(d < 0) return "exp-bad";
-    if(d <= CFG.EXPIRY_SOON_DAYS) return "exp-soon";
+    const st = expiryStatus(dateStr);
+    if(st === "expired" || st === "month") return "exp-bad";
+    if(st === "near") return "exp-soon";
     return "";
 }
 
@@ -364,10 +400,21 @@ async function apiAll(pathWithoutPaging){
     return all;
 }
 
-/* Kya ye account sach me owner/admin hai? (database ka is_admin() function poochte hain) */
-async function checkIsAdmin(){
-    const ok = await api("rpc/is_admin", { method: "POST", body: {} });
-    return ok === true;
+/* Ye account kaun hai: "admin" (owner) ya "staff" (sirf dekhna) ya koi nahi.
+   Asli rok database me hai (staff ko sirf SELECT ki permission). Yahan ka role sirf buttons dikhane/chhupane ke liye. */
+let role = null;
+const isAdmin = () => role === "admin";
+
+async function getRole(){
+    const r = await api("rpc/my_role", { method: "POST", body: {} });
+    return (r === "admin" || r === "staff") ? r : null;
+}
+
+/* Staff ho to badlaav wale kaam rok do (database bhi rokta hai, ye doosri parat hai) */
+function denyIfStaff(msgEl){
+    if(isAdmin()) return false;
+    showMsg(msgEl, "Staff sirf dekh sakta hai, badal nahi sakta.");
+    return true;
 }
 
 
@@ -410,7 +457,10 @@ function matchesFilter(p, f){
     const s = summary.get(p.id) || {};
     if(f === "has")    return (s.batch_count || 0) > 0;
     if(f === "none")   return !(s.batch_count > 0);
-    if(f === "soon"){  const d = daysLeft(s.nearest_expiry); return d !== null && d <= CFG.EXPIRY_SOON_DAYS; }
+    if(f === "soon" || f === "month" || f === "expired"){
+        const fl = expFlags.get(p.id);
+        return !!(fl && fl[f === "soon" ? "near" : f]);
+    }
     if(f === "notype") return !s.drug_type;
     if(f === "neg")    return s.has_negative === true;
     if(f === "hidden") return p.show_on_website === false;
@@ -449,14 +499,14 @@ function renderList(){
 
     $("productList").innerHTML = shown.map(p => {
         const s = summary.get(p.id) || {};
-        const d = daysLeft(s.nearest_expiry);
+        const est = expiryStatus(s.nearest_expiry);
         const chips = [
             s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(s.drug_type)}</span>` : "",
             s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">stock nahi</span>`,
             s.has_negative ? `<span class="chip bad">minus stock</span>` : "",
             p.show_on_website === false ? `<span class="chip">website par nahi</span>` : "",
             s.min_net_rate != null ? `<span class="chip">net ${rs(s.min_net_rate)}</span>` : "",
-            d !== null ? `<span class="chip ${d < 0 ? "bad" : d <= CFG.EXPIRY_SOON_DAYS ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
+            est !== null ? `<span class="chip ${est === "expired" || est === "month" ? "bad" : est === "near" ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
             p.in_stock === false ? `<span class="chip bad">out of stock</span>` : ""
         ].join("");
         return `<div class="card prod" data-id="${p.id}">
@@ -495,6 +545,7 @@ async function openProduct(id){
     current = products.find(p => p.id === id);
     if(!current) return;
     editingId = null;
+    moreId = null;
     $("listView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
@@ -540,60 +591,111 @@ function renderDetail(){
             <div class="muted">Salt: ${esc(p.salt_content)}</div>
             <div class="row" style="margin-top:10px">
                 <div><label>Website par MRP (customer ko ye dikhta hai)</label><div style="font-weight:700">${rs(p.price)}</div></div>
-                <div><label>Type</label><select id="typeSel">${typeOpts}</select></div>
+                <div><label>Type</label><select id="typeSel" ${isAdmin() ? "" : "disabled"}>${typeOpts}</select></div>
             </div>
             <div style="margin-top:10px">
                 <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)">
-                    <input type="checkbox" id="webToggle" style="width:auto" ${p.show_on_website === false ? "" : "checked"}> Website par dikhao
+                    <input type="checkbox" id="webToggle" style="width:auto" ${p.show_on_website === false ? "" : "checked"} ${isAdmin() ? "" : "disabled"}> Website par dikhao
                 </label>
                 <div class="muted">Homepage par turant, /medicine/ page rebuild ke baad.</div>
             </div>
         </div>`;
 
     // ---------- Batches ki table ----------
+    // Zaroori columns pehle. Baaki sab: owner ko "Edit" me, staff ko "More ▸" me (neeche readable form me).
     const rows = batches.map(b => {
         const diff = b.batch_mrp != null && Number(b.batch_mrp) !== Number(p.price);
         const stk = Number(b.stock_qty) || 0;
-        return `<tr style="${stk === 0 ? "opacity:.55" : ""}">
-            <td><b>${esc(b.batch_no)}</b></td>
-            <td>${esc(b.packing) || "-"}</td>
+        const btn = isAdmin()
+            ? `<button class="small ghost" data-act="edit" data-id="${b.id}">Edit</button>`
+            : `<button class="small ghost" data-act="more" data-id="${b.id}">More ▸</button>`;
+        return `<tr class="${stk === 0 ? "zero" : ""}">
+            <td><b>${esc(b.batch_no)}</b><br>${btn}</td>
+            <td class="${stk < 0 ? "exp-bad" : ""}"><b>${stk}</b></td>
+            <td>${rs(b.batch_mrp)}${diff ? ` <span class="chip warn">alag</span>` : ""}</td>
             <td>${rs(b.purchase_rate)}</td>
             <td>${b.discount_pct ? b.discount_pct + "%" : "-"}</td>
             <td>${b.scheme_buy > 0 && b.scheme_free > 0 ? b.scheme_buy + "+" + b.scheme_free : "-"}</td>
-            <td>${b.gst_pct ? b.gst_pct + "%" : "-"}</td>
             <td><b>${rs(b.net_rate)}</b></td>
-            <td>${rs(b.old_mrp)}</td>
-            <td>${rs(b.batch_mrp)}${diff ? ` <span class="chip warn">MRP alag</span>` : ""}</td>
             <td><b>${rs(b.sell_price)}</b></td>
             <td>${b.margin_pct != null ? b.margin_pct + "%" : "-"}</td>
-            <td>${rs(b.wholesale_rate)}</td>
             <td class="${expiryClass(b.expiry_date)}">${fmtExpiry(b.expiry_date)}</td>
-            <td class="${stk < 0 ? "exp-bad" : ""}"><b>${stk}</b></td>
-            <td>${esc(b.rack_no) || "-"}</td>
-            <td>${b.quantity ?? 0}</td>
+            <td class="sup" title="${esc(b.supplier)}">${esc(b.supplier) || "-"}</td>
             <td>${rs(b.taxable_amount)}</td>
+            <td>${b.gst_pct ? b.gst_pct + "%" : "-"}</td>
             <td>${rs(b.gst_amount)}</td>
             <td><b>${rs(b.total_amount)}</b></td>
-            <td>${esc(b.invoice_no) || "-"}</td>
-            <td>
-                <button class="small ghost" data-act="edit" data-id="${b.id}">Edit</button>
-                ${diff ? `<button class="small" data-act="setmrp" data-id="${b.id}">Website MRP ye karo</button>` : ""}
-                <button class="small danger" data-act="del" data-id="${b.id}">✕</button>
-            </td>
         </tr>`;
     }).join("");
 
     const tableHTML = `
         <div class="card">
             <b>Batches</b> <span class="muted">(pehle expire hone wali upar)</span>
-            ${batches.length ? `<div class="tbl-wrap"><table>
-                <tr><th>Batch</th><th>Pack</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>GST</th><th>Net rate</th><th>Old MRP</th><th>MRP</th><th>Sell</th><th>Margin</th><th>Wholesale</th><th>Expiry</th><th>Stock</th><th>Rack</th><th>Kharidi Qty</th><th>Taxable</th><th>GST ₹</th><th>Total</th><th>Invoice</th><th></th></tr>
-                ${rows}</table></div>` : `<div class="muted" style="margin-top:6px">Abhi koi batch nahi. Neeche se jodo.</div>`}
+            ${batches.length ? `<div class="tbl-wrap"><table class="bt">
+                <tr><th>Batch</th><th>Stock</th><th>MRP</th><th>Purchase</th><th>Disc</th><th>Scheme</th><th>Net rate</th><th>Sell</th><th>Margin</th><th>Expiry</th><th>Supplier</th><th>Taxable</th><th>GST</th><th>GST ₹</th><th>Total</th></tr>
+                ${rows}</table></div>
+                <div class="muted" style="margin-top:6px">${isAdmin() ? "Baaki details dekhne / badalne ke liye Edit dabao." : "Baaki details (invoice, rack, packing...) ke liye More ▸ dabao."}</div>`
+              : `<div class="muted" style="margin-top:6px">Abhi koi batch nahi.${isAdmin() ? " Neeche se jodo." : ""}</div>`}
         </div>`;
 
-    $("detailBody").innerHTML = quoteHTML + infoHTML + tableHTML + batchFormHTML();
-    fillForm(batches.find(b => b.id === editingId) || null);
-    updateCalc();
+    // Owner: edit form.  Staff: sirf padhne wala "More details" box.
+    $("detailBody").innerHTML = quoteHTML + infoHTML + tableHTML + (isAdmin() ? batchFormHTML() : `<div id="batchDetailBox"></div>`);
+    if(isAdmin()){
+        fillForm(batches.find(b => b.id === editingId) || null);
+        updateCalc();
+    }else if(moreId !== null && batches.some(b => b.id === moreId)){
+        showBatchDetails(moreId, false);
+    }
+}
+
+/* ---------- Staff ke liye: ek batch ki poori details, padhne layak ---------- */
+let moreId = null;
+
+const fmtDMY = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "-";
+
+function showBatchDetails(id, scroll = true){
+    const box = $("batchDetailBox");
+    if(!box) return;
+    const b = batches.find(x => x.id === id);
+    if(!b){ box.innerHTML = ""; return; }
+    if(scroll && moreId === id){ moreId = null; box.innerHTML = ""; return; }     // dobara dabane par band
+    moreId = id;
+
+    const kv = (label, value) => `<div><span>${esc(label)}</span><b>${value === "" || value == null ? "-" : value}</b></div>`;
+    const pct = v => v ? v + "%" : "-";
+    box.innerHTML = `
+        <div class="card" style="border-color:#9db8e8">
+            <b>Batch ${esc(b.batch_no)}: poori details</b>
+            <div class="kv">
+                ${kv("Abhi stock", Number(b.stock_qty) || 0)}
+                ${kv("Kharidi quantity (free milake)", b.quantity ?? 0)}
+                ${kv("Expiry", fmtExpiry(b.expiry_date))}
+                ${kv("Rack no.", esc(b.rack_no))}
+                ${kv("Supplier", esc(b.supplier))}
+                ${kv("Invoice no.", esc(b.invoice_no))}
+                ${kv("Purchase date", fmtDMY(b.purchase_date))}
+                ${kv("Packing", esc(b.packing))}
+                ${kv("MRP (is batch ka)", rs(b.batch_mrp))}
+                ${kv("Purana MRP", rs(b.old_mrp))}
+                ${kv("Website par MRP", rs(current.price))}
+                ${kv("Purchase rate", rs(b.purchase_rate))}
+                ${kv("Discount", pct(b.discount_pct))}
+                ${kv("Scheme", b.scheme_buy > 0 && b.scheme_free > 0 ? b.scheme_buy + "+" + b.scheme_free : "-")}
+                ${kv("GST", pct(b.gst_pct))}
+                ${kv("Asli rate (GST se pehle)", rs(b.effective_rate))}
+                ${kv("Net rate (GST ke saath)", rs(b.net_rate))}
+                ${kv("Sell price", rs(b.sell_price))}
+                ${kv("Wholesale rate", rs(b.wholesale_rate))}
+                ${kv("Margin", b.margin_pct != null ? b.margin_pct + "%" : "-")}
+                ${kv("Taxable amount", rs(b.taxable_amount))}
+                ${kv("GST amount", rs(b.gst_amount))}
+                ${kv("Total amount", rs(b.total_amount))}
+                ${kv("Data kahan se", b.source === "marg" ? "Marg import" : "Haath se bhari")}
+                ${kv("Aakhri update", b.updated_at ? new Date(b.updated_at).toLocaleString("en-IN") : "-")}
+            </div>
+            ${b.notes ? `<div style="margin-top:8px"><span class="muted">Notes</span><div>${esc(b.notes)}</div></div>` : ""}
+        </div>`;
+    if(scroll) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function batchFormHTML(){
@@ -628,9 +730,17 @@ function batchFormHTML(){
                 <div style="margin-top:8px"><label>Notes</label><input id="f_notes"></div>
             </details>
             <div class="calc" id="calcBox"></div>
+            <div id="mrpFixBox" class="msg ok" hidden>
+                <span id="mrpFixText"></span>
+                <button class="small" id="setMrpBtn" style="margin-left:8px">Website MRP ye karo</button>
+            </div>
             <div class="row" style="margin-top:10px">
                 <button id="saveBatchBtn">Save batch</button>
                 <button class="ghost" id="cancelEditBtn" hidden>Edit cancel</button>
+            </div>
+            <!-- Delete sirf edit me, alag aur door: galti se dab na jaye -->
+            <div style="margin-top:22px;padding-top:10px;border-top:1px dashed var(--line)" id="delZone" hidden>
+                <button class="small danger" id="delBatchBtn">🗑 Ye batch delete karo</button>
             </div>
         </div>`;
 }
@@ -649,6 +759,11 @@ function fillForm(b){
     }
     $("formTitle").textContent = b ? "Batch edit: " + b.batch_no : "Nayi batch jodo";
     $("cancelEditBtn").hidden = !b;
+    $("delZone").hidden = !b;
+    // Is batch ka MRP website se alag ho to ek click me website ka MRP badalne ka option
+    const differs = !!b && b.batch_mrp != null && Number(b.batch_mrp) !== Number(current.price);
+    $("mrpFixBox").hidden = !differs;
+    if(differs) $("mrpFixText").textContent = `Is batch ka MRP ${rs(b.batch_mrp)}, website par ${rs(current.price)} hai.`;
 }
 
 /* Typing ke saath turant dikhao: bill ka hisaab, net rate aur margin */
@@ -670,6 +785,7 @@ function updateCalc(){
 
 /* Batch save (nayi ya edit). Same batch no dobara daalo to wahi batch update hoti hai. */
 async function saveBatch(){
+    if(denyIfStaff($("detailMsg"))) return;
     const batchNo = $("f_batch_no").value.trim();
     if(!batchNo){ showMsg($("detailMsg"), "Batch no zaroori hai"); return; }
 
@@ -723,11 +839,13 @@ async function saveBatch(){
 }
 
 async function deleteBatch(id){
+    if(denyIfStaff($("detailMsg"))) return;
     const b = batches.find(x => x.id === id);
-    if(!b || !confirm(`Batch ${b.batch_no} delete karein?`)) return;
+    if(!b || !confirm(`Batch ${b.batch_no} (stock ${b.stock_qty}) pakka DELETE karein?\nYe wapas nahi aayegi.`)) return;
     try{
         await api(`product_batches?id=eq.${id}`, { method: "DELETE" });
         listDirty = true;
+        editingId = null;
         batches = batches.filter(x => x.id !== id);
         renderDetail();
         showMsg($("detailMsg"), "Batch delete ho gayi", "ok");
@@ -736,6 +854,7 @@ async function deleteBatch(id){
 
 /* Generic / ethical / branded / otc set karo */
 async function setDrugType(value){
+    if(denyIfStaff($("detailMsg"))) return;
     try{
         await api("product_private?on_conflict=product_id",
                   { method: "POST", prefer: "resolution=merge-duplicates",
@@ -749,6 +868,7 @@ async function setDrugType(value){
 
 /* Website par dikhao / chhupao */
 async function setWebsiteVisible(visible){
+    if(denyIfStaff($("detailMsg"))) return;
     try{
         await api(`products?id=eq.${current.id}`, { method: "PATCH", body: { show_on_website: visible, updated_at: new Date().toISOString() } });
         current.show_on_website = visible;
@@ -761,6 +881,7 @@ async function setWebsiteVisible(visible){
 
 /* Naya batch MRP website ka MRP bana do (customer ko ab ye dikhega) */
 async function setWebsiteMrp(id){
+    if(denyIfStaff($("detailMsg"))) return;
     const b = batches.find(x => x.id === id);
     if(!b || b.batch_mrp == null) return;
     if(!confirm(`Website par MRP ${rs(current.price)} se badal kar ${rs(b.batch_mrp)} karein?\nCustomer ko ab yahi dikhega.`)) return;
@@ -1280,6 +1401,7 @@ function chunked(arr, n = 150){
 
 /* Step 2: database me likho */
 async function applyImport(){
+    if(denyIfStaff($("impMsg"))) return;
     const plan = impPlan;
     if(!plan) return;
     if(plan.stats.zeroed_batches > 20 &&
@@ -1350,6 +1472,7 @@ async function applyImport(){
 
 /* Aakhri import wapas lo */
 async function undoImport(){
+    if(denyIfStaff($("impMsg"))) return;
     try{
         const rows = await api("inventory_imports?order=id.desc&limit=1&select=id,file_name,undone,before_data,created_batch_ids,created_product_ids");
         if(!rows.length){ showMsg($("impMsg"), "Koi import nahi mila"); return; }
@@ -1392,31 +1515,47 @@ async function loadImportHistory(){
 
 /* List ke upar inventory ka summary (kul stock value, expiry, minus stock) */
 let stockRowsCache = [];
+let expFlags = new Map();     // product_id -> { expired, month, near }  (sirf stock wali batches ke hisaab se)
 
 async function refreshStockSummary(){
     try{
-        stockRowsCache = await apiAll("product_batches?select=stock_qty,effective_rate,expiry_date&stock_qty=neq.0&order=id.asc");
+        stockRowsCache = await apiAll("product_batches?select=product_id,stock_qty,effective_rate,expiry_date&stock_qty=neq.0&order=id.asc");
     }catch(e){ stockRowsCache = []; }
+
+    // Har product me kisi bhi stock wali batch ka expiry status (filter ke liye)
+    expFlags = new Map();
+    for(const b of stockRowsCache){
+        if(Number(b.stock_qty) <= 0) continue;
+        const st = expiryStatus(b.expiry_date);
+        if(st !== "expired" && st !== "month" && st !== "near") continue;
+        const fl = expFlags.get(b.product_id) || {};
+        fl[st] = true;
+        expFlags.set(b.product_id, fl);
+    }
+
     renderStockSummary();
+    if(!$("listView").hidden) renderList();     // filter naye flags se phir lage
 }
 
 function renderStockSummary(){
     const el = $("stockSummary");
     if(!stockRowsCache.length){ el.innerHTML = ""; return; }
-    let value = 0, n = 0, soonN = 0, soonV = 0, expN = 0, expV = 0, negN = 0;
+    let value = 0, n = 0, nearN = 0, nearV = 0, monN = 0, monV = 0, expN = 0, expV = 0, negN = 0;
     for(const b of stockRowsCache){
         const q = Number(b.stock_qty);
         if(q < 0){ negN++; continue; }
         const v = q * (Number(b.effective_rate) || 0);
         n++; value += v;
-        const d = daysLeft(b.expiry_date);
-        if(d !== null && d < 0){ expN++; expV += v; }
-        else if(d !== null && d <= CFG.EXPIRY_SOON_DAYS){ soonN++; soonV += v; }
+        const st = expiryStatus(b.expiry_date);
+        if(st === "expired"){ expN++; expV += v; }
+        else if(st === "month"){ monN++; monV += v; }
+        else if(st === "near"){ nearN++; nearV += v; }
     }
     el.innerHTML = `<div class="card"><b>📊 Inventory</b>
         <div class="grid" style="margin-top:8px">
             <div><div class="muted">Stock value (cost, GST ke bina)</div><b>${inr(value)}</b><div class="muted">${n} batches</div></div>
-            <div><div class="muted">3 mahine me expire</div><b>${soonN} batch</b><div class="muted">${inr(soonV)}</div></div>
+            <div><div class="muted">Isi mahine expire (${monthLabel(nowMonthIdx())})</div><b class="${monN ? "exp-bad" : ""}">${monN} batch</b><div class="muted">${inr(monV)}</div></div>
+            <div><div class="muted">Near expiry (${nearRangeLabel()})</div><b class="${nearN ? "exp-soon" : ""}">${nearN} batch</b><div class="muted">${inr(nearV)}</div></div>
             <div><div class="muted">Expire ho chuki</div><b class="${expN ? "exp-bad" : ""}">${expN} batch</b><div class="muted">${inr(expV)}</div></div>
             <div><div class="muted">Minus stock (Marg)</div><b class="${negN ? "exp-bad" : ""}">${negN} batch</b></div>
         </div></div>`;
@@ -1436,6 +1575,13 @@ function showLogin(msg){
     showMsg($("loginMsg"), msg || "");
 }
 
+/* Role ke hisaab se header aur buttons */
+function applyRoleUI(){
+    $("panelTitle").innerHTML = isAdmin() ? "🔐 Owner Panel"
+        : `👁 Panel <span class="role-badge">Staff: sirf dekhna</span>`;
+    $("impOpenBtn").hidden = !isAdmin();           // Marg import sirf owner
+}
+
 async function startApp(){
     $("loginView").hidden = true;
     $("topBar").hidden = false;
@@ -1443,13 +1589,17 @@ async function startApp(){
     $("productList").innerHTML = `<div class="card muted">Products load ho rahe hain...</div>`;
     $("listView").hidden = false;
     try{
-        if(!(await checkIsAdmin())){
+        role = await getRole();
+        if(!role){
             clearSession();
-            showLogin("Ye account owner/admin nahi hai.");
+            showLogin("Is account ko access nahi hai.");
             return;
         }
+        applyRoleUI();
         await loadData();
         visibleCount = CFG.LIST_LIMIT;
+        document.querySelector('#filter option[value="soon"]').textContent = "Near expiry: " + nearRangeLabel();
+        document.querySelector('#filter option[value="month"]').textContent = "Isi mahine expire: " + monthLabel(nowMonthIdx());
         renderList();
         refreshStockSummary();
     }catch(e){
@@ -1476,7 +1626,7 @@ function setupEvents(){
     });
     $("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
 
-    $("logoutBtn").addEventListener("click", () => { clearSession(); products = []; summary = new Map(); showLogin(); });
+    $("logoutBtn").addEventListener("click", () => { clearSession(); role = null; products = []; summary = new Map(); showLogin(); });
 
     $("search").addEventListener("input", onFilterChange);
     $("filter").addEventListener("change", onFilterChange);
@@ -1522,12 +1672,13 @@ function setupEvents(){
         if(e.target.id === "saveBatchBtn") return saveBatch();
         if(e.target.id === "copyMsgBtn") return copyQuoteMessage();
         if(e.target.id === "cancelEditBtn"){ editingId = null; return fillForm(null), updateCalc(); }
+        if(e.target.id === "delBatchBtn") return deleteBatch(editingId);
+        if(e.target.id === "setMrpBtn") return setWebsiteMrp(editingId);
         const btn = e.target.closest("[data-act]");
         if(!btn) return;
         const id = Number(btn.dataset.id);
-        if(btn.dataset.act === "del") return deleteBatch(id);
-        if(btn.dataset.act === "setmrp") return setWebsiteMrp(id);
-        if(btn.dataset.act === "edit"){
+        if(btn.dataset.act === "more") return showBatchDetails(id);
+        if(btn.dataset.act === "edit" && isAdmin()){
             editingId = id;
             fillForm(batches.find(b => b.id === id));
             updateCalc();
