@@ -39,6 +39,7 @@ PRODUCTS_JSON = "products.json"
 OUT_DIR = "medicine"
 SITEMAP = "sitemap.xml"
 MAX_SIMILAR = 12                      # similar salt wale kitne products dikhane hain
+BUILT_PAGES = "built-pages.json"      # kin products ke page bane (homepage isi se link lagata hai)
 # --- Supabase (products ka asli data) ---
 # Ye URL aur publishable key public hain, repo me rakhna safe hai.
 # (Secret / service_role key yahan kabhi mat daalna.)
@@ -578,6 +579,13 @@ def main():
     print(f"{len(products)} product pages bane -> {OUT_DIR}/")
     print(f"{with_similar} products ke paas 'similar salt composition' section hai")
     print(f"{SITEMAP} update hua ({len(urls)} URLs)")
+
+    
+    
+    # 6) add link to product card when product page has been built
+    # Kin products ke page bane: homepage sirf unhi par link lagata hai (404 se bachne ke liye)
+    with open(BUILT_PAGES, "w", encoding="utf-8") as fh:
+        json.dump(sorted(p["slug"] for p in products), fh, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":
