@@ -1,7 +1,7 @@
 # 🚀 Deepak Medical Agency
 
 Deepak Medical Agency online store
----
+
 ## How it works?
 
 Customer  →  Vercel (aapki site)  →  Supabase (products ka data)
@@ -41,7 +41,7 @@ Workflows/
 
 
 
-Used Tools
+## Used Tools
 - **Superbase:** Asli database: products, batches, stock, staff/owner login. Marg import yahin save hota hai.
 - **Cloudinary:** Owner panel se upload hui nayi images.
 - **Vercel:** Site ko host karta hai. GITHUB_TOKEN yahin secret me hai.
