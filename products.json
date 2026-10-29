@@ -5386,6 +5386,25 @@
     "url": "/medicine/poshak-oil-100ml-397/"
   },
   {
+    "id": 407,
+    "name": "ALDIGESIC SP TAB 10",
+    "company": "ALKEM",
+    "price": 127.85,
+    "category": "TABLET_CAP",
+    "packing": "20*1*10",
+    "saltContent": "ACECLOFENAC + PARACETAMOL + SERRATIOPEPTIDASE",
+    "uses": "Pain & inflammation from injury, post-op swelling, musculoskeletal pain",
+    "bestseller": true,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793282677/s8aegciufqxvkvyhswsm.webp",
+    "slug": "aldigesic-sp-tab-10-407",
+    "url": "/medicine/aldigesic-sp-tab-10-407/"
+  },
+  {
     "id": 409,
     "name": "IODEX BALM 8G",
     "company": null,
