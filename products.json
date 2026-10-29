@@ -4150,6 +4150,25 @@
     "url": "/medicine/neopar-plus-tab-10-s-256/"
   },
   {
+    "id": 257,
+    "name": "CYPROLIV SYP 200ML",
+    "company": "GARIMA",
+    "price": 110.0,
+    "category": "LIQUID",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "cyproliv-syp-200ml-257",
+    "url": "/medicine/cyproliv-syp-200ml-257/"
+  },
+  {
     "id": 261,
     "name": "CEFDRYL 100 SYP 30ML",
     "company": "LABORATE",
