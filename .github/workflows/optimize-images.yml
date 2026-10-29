@@ -1,0 +1,48 @@
+# =========================================================
+# images/ folder ki badi images ko chhota karta hai (file ka naam wahi rehta hai)
+# Sirf haath se chalta hai: Actions tab -> "Optimize images" -> Run workflow
+#
+# PEHLE dry_run = true rakho (sirf batata hai kitna bachega, kuch badalta nahi).
+# Natija theek lage to dobara dry_run = false ke saath chalao.
+# Galti ho to git history me purani images safe rehti hain (revert ho sakta hai).
+# =========================================================
+name: Optimize images
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = sirf check (kuch nahi badlega), false = asli me chhota karo"
+        type: choice
+        default: "true"
+        options: ["true", "false"]
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pillow
+
+      - name: Images chhoti karo
+        run: python scripts/optimize_images.py ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+
+      - name: Change ho to commit karo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A images
+          if git diff --cached --quiet; then
+            echo "Koi change nahi"
+          else
+            git commit -m "Optimize images (smaller size, same filenames)"
+            git push
+          fi
