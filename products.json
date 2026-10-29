@@ -4169,6 +4169,25 @@
     "url": "/medicine/cefdryl-100-syp-30ml-261/"
   },
   {
+    "id": 262,
+    "name": "CEFDRYL 50 SYP 30ML",
+    "company": "LABORATE",
+    "price": 118.0,
+    "category": "LIQUID",
+    "packing": "30ML",
+    "saltContent": "Cefpodoxime Proxetil 50mg/5ml",
+    "uses": "Antibiotic syrup. Use to treat bacterial infections of the lungs, throat, ear, skin, and urinary tract (UTI)",
+    "bestseller": true,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793284676/palg86i7mwc9mszvnoaa.jpg",
+    "slug": "cefdryl-50-syp-30ml-262",
+    "url": "/medicine/cefdryl-50-syp-30ml-262/"
+  },
+  {
     "id": 267,
     "name": "FASTAC Fast Action tab",
     "company": "NOVITA",
