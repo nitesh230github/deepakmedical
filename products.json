@@ -4150,6 +4150,25 @@
     "url": "/medicine/neopar-plus-tab-10-s-256/"
   },
   {
+    "id": 261,
+    "name": "CEFDRYL 100 SYP 30ML",
+    "company": "LABORATE",
+    "price": 195.0,
+    "category": "LIQUID",
+    "packing": "30 ml",
+    "saltContent": "Cefpodoxime Proxetil 100mg/5ml",
+    "uses": "Antibiotic syrup. Use to treat bacterial infections of the lungs, throat, ear, skin, and urinary tract (UTI)",
+    "bestseller": true,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793284199/tuhyajt8dn4ppekwlucs.jpg",
+    "slug": "cefdryl-100-syp-30ml-261",
+    "url": "/medicine/cefdryl-100-syp-30ml-261/"
+  },
+  {
     "id": 267,
     "name": "FASTAC Fast Action tab",
     "company": "NOVITA",
