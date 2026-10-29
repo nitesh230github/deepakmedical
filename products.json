@@ -988,25 +988,6 @@
     "url": "/medicine/becosules-cap/"
   },
   {
-    "id": 57,
-    "name": "ACILOC 150 TAB 30'S",
-    "company": "CADILA",
-    "price": 50.44,
-    "category": "TABLET_CAP",
-    "packing": null,
-    "saltContent": "ranitidine",
-    "uses": "stomach ache acidity",
-    "bestseller": false,
-    "inStock": true,
-    "discount": null,
-    "scheme": null,
-    "rx": false,
-    "description": "",
-    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793251556/fnziak1bama3lazxsc9l.jpg",
-    "slug": "aciloc-150-tab-30-s-57",
-    "url": "/medicine/aciloc-150-tab-30-s-57/"
-  },
-  {
     "id": 58,
     "name": "ACILOC RD TAB",
     "company": "CADILA",
