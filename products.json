@@ -5424,6 +5424,25 @@
     "url": "/medicine/recopress-500-tab/"
   },
   {
+    "id": 392,
+    "name": "COFSILS ORANGE LOZENGES 1*33*1",
+    "company": "CIPLA",
+    "price": 35.62,
+    "category": "OTHERS",
+    "packing": "33*10",
+    "saltContent": "2,4-Dichlorobenzyl Alcohol (1.2 mg) + Amylmetacresol (0.6 mg)",
+    "uses": "Sore Throat Relief and throat Irritation & Dry Cough",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "cofsils-orange-lozenges-1-33-1-392",
+    "url": "/medicine/cofsils-orange-lozenges-1-33-1-392/"
+  },
+  {
     "id": 393,
     "name": "LACTOBIOTIC RESPULE",
     "company": "LUPIN",
