@@ -5008,8 +5008,12 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793282358/qmgs9maqca6jihc0t4s9.jpg",
     "slug": "bnc-syp-200ml-350",
+    "images": [
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793282358/qmgs9maqca6jihc0t4s9.jpg",
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793282360/g3b2ltyibft9djjc1me4.jpg"
+    ],
     "url": "/medicine/bnc-syp-200ml-350/"
   },
   {
