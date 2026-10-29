@@ -1,18 +1,14 @@
-# 
-Deepak Medical Agency online store
-
-
-## Poori site ek nazar me
-
 # 🚀 Deepak Medical Agency
 
 Deepak Medical Agency online store
+---
+## How it works?
 
 Customer  →  Vercel (aapki site)  →  Supabase (products ka data)
                                   →  images (GitHub ya Cloudinary)
 Owner     →  /owner/ panel        →  Supabase me badlaav  →  site par turant
                                   →  /api/rebuild  →  GitHub workflow  →  /medicine/ pages dobara bante hain
----
+
 
 ## 📌 Root folder
 - ** index.html :** Homepage ka dhaancha: header, search, category buttons, footer, Google ke liye SEO tags. Neeche supabase.js aur script.js load karta hai.
