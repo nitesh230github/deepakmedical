@@ -4302,6 +4302,25 @@
     "url": "/medicine/omee-d-cap-20-s-280/"
   },
   {
+    "id": 281,
+    "name": "BANDY PLUS SYP 10 ML",
+    "company": "MANKIND",
+    "price": 42.27,
+    "category": "LIQUID",
+    "packing": "10 ml",
+    "saltContent": "Albendazole + Ivermectin",
+    "uses": "treats parasitic worm and larval infections in the digestive tract and body",
+    "bestseller": true,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793283960/gypunm7n5ckrhvriuw1o.jpg",
+    "slug": "bandy-plus-syp-10-ml-281",
+    "url": "/medicine/bandy-plus-syp-10-ml-281/"
+  },
+  {
     "id": 283,
     "name": "VASOGRAIN EC TAB",
     "company": "CADILA",
