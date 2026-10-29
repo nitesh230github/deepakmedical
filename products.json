@@ -5432,7 +5432,7 @@
     "packing": "33*10",
     "saltContent": "2,4-Dichlorobenzyl Alcohol (1.2 mg) + Amylmetacresol (0.6 mg)",
     "uses": "Sore Throat Relief and throat Irritation & Dry Cough",
-    "bestseller": false,
+    "bestseller": true,
     "inStock": true,
     "discount": null,
     "scheme": null,
