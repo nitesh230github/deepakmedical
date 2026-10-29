@@ -11,7 +11,7 @@ Owner     →  /owner/ panel        →  Supabase me badlaav  →  site par tura
 
 
 ## 📌 Root folder
-- ** index.html :** Homepage ka dhaancha: header, search, category buttons, footer, Google ke liye SEO tags. Neeche supabase.js aur script.js load karta hai.
+- **index.html:** Homepage ka dhaancha: header, search, category buttons, footer, Google ke liye SEO tags. Neeche supabase.js aur script.js load karta hai.
 - **script.js:** Homepage ka dimaag: product cards dikhana, search, category filter, neeche scroll par aur products, cart, WhatsApp order, image zoom. Order ka backup Google Sheet me bhi bhejta hai.
 - **superbase.js:** Homepage ke liye Supabase se products laata hai. Jinke /medicine/ page ban chuke unpar link lagata hai. Supabase na chale to products.json se kaam chalata hai.
 - **product.js:** Sirf /medicine/... product pages par chalti hai: Add to Cart, image gallery/zoom, Share, aur live price/stock Supabase se.
