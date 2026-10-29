@@ -5093,6 +5093,25 @@
     "url": "/medicine/p40-tab/"
   },
   {
+    "id": 360,
+    "name": "CEFDOT OF TAB 1*10",
+    "company": "MEDLEY",
+    "price": 360.65,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "cefdot-of-tab-1-10-360",
+    "url": "/medicine/cefdot-of-tab-1-10-360/"
+  },
+  {
     "id": 365,
     "name": "HAJMOLA REGULAR JAR 1",
     "company": "DABUR",
