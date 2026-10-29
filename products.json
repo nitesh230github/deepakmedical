@@ -4994,6 +4994,25 @@
     "url": "/medicine/b-tex/"
   },
   {
+    "id": 350,
+    "name": "BNC SYP 200ML",
+    "company": "AGLOWMED",
+    "price": 199.0,
+    "category": "LIQUID",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "bnc-syp-200ml-350",
+    "url": "/medicine/bnc-syp-200ml-350/"
+  },
+  {
     "id": 355,
     "name": "CHERI SYRUP",
     "company": "Indchemie",
