@@ -5070,6 +5070,25 @@
     "url": "/medicine/b-tex/"
   },
   {
+    "id": 349,
+    "name": "BECOSULE + SYP 200ML",
+    "company": "PFIZER",
+    "price": 103.13,
+    "category": "LIQUID",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "becosule-syp-200ml-349",
+    "url": "/medicine/becosule-syp-200ml-349/"
+  },
+  {
     "id": 350,
     "name": "BNC SYP 200ML",
     "company": "AGLOWMED",
