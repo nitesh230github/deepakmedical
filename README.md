@@ -18,7 +18,7 @@ Owner     →  /owner/ panel        →  Supabase me badlaav  →  site par tura
 - **style.css:** Homepage ka design (rang, card, header). Product pages bhi isi ko use karte hain.
 - **product.css:** Product pages ka alag design (ye file maine dekhi nahi, build script isse load karti hai).
 - **product.json:** Backup copy products ki. Rebuild apne aap likhti hai. Haath se mat badlo.
-- - **built-ages.json:** List ki kin products ke page bane hain. Isse homepage 404 wale link nahi lagata. Apne aap banti hai.
+- **built-ages.json:** List ki kin products ke page bane hain. Isse homepage 404 wale link nahi lagata. Apne aap banti hai.
 - **sitemap.xml:** Google ke liye saare pages ki list. Apne aap banti hai.
 - **favicon-192.png:** aur browser tab ka chhota icon.
 
