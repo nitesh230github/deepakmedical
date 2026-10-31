@@ -5766,6 +5766,25 @@
     "url": "/medicine/poshak-oil-100ml-397/"
   },
   {
+    "id": 400,
+    "name": "KUFF Q DX TAB 10",
+    "company": "INTAS",
+    "price": 77.34,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417895/ktbsy8zu9xfomkyekn4q.jpg",
+    "slug": "kuff-q-dx-tab-10-400",
+    "url": "/medicine/kuff-q-dx-tab-10-400/"
+  },
+  {
     "id": 403,
     "name": "HAEMOKIND GOLD SYRUP 300ML",
     "company": "MANKIND",
