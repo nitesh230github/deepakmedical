@@ -4435,6 +4435,25 @@
     "url": "/medicine/dolo-650-tab-15-s-286/"
   },
   {
+    "id": 288,
+    "name": "CROCIN ADVANCE TAB 20'S",
+    "company": "ENCORE",
+    "price": 19.31,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "crocin-advance-tab-20-s-288",
+    "url": "/medicine/crocin-advance-tab-20-s-288/"
+  },
+  {
     "id": 291,
     "name": "ORTHO AID OIL",
     "company": "LEEFORD",
