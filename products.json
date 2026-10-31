@@ -5884,6 +5884,25 @@
     "url": "/medicine/medisalic-oint-20g-417/"
   },
   {
+    "id": 420,
+    "name": "ITONE DROP 10ML",
+    "company": "Deys",
+    "price": 72.0,
+    "category": "DROP",
+    "packing": null,
+    "saltContent": "Polyherbal eye-drop formulation",
+    "uses": "Marketed for eye care/comfort; no disease-treatment indication is stated here because the exact label was not verified.",
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417448/m5l5oqtuxpjqaqzutmux.jpg",
+    "slug": "itone-drop-10ml-420",
+    "url": "/medicine/itone-drop-10ml-420/"
+  },
+  {
     "id": 1001,
     "name": "DABUR HONITUS",
     "company": "Dabur",
