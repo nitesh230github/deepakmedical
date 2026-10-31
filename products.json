@@ -4264,6 +4264,25 @@
     "url": "/medicine/fastac-fast-action-tab/"
   },
   {
+    "id": 270,
+    "name": "DISPRIN TAB 10'S",
+    "company": "RECKITT",
+    "price": 11.2,
+    "category": "TABLET_CAP",
+    "packing": "10's",
+    "saltContent": "Acetylsalicylic acid (Aspirin) 350 mg + Calcium carbonate 105 mg + Anhydrous citric acid 35 mg per tablet.",
+    "uses": "Relief of mild pain and fever; effervescent aspirin formulation.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793416188/e65oasogo4pb6ovv8fik.jpg",
+    "slug": "disprin-tab-10-s-270",
+    "url": "/medicine/disprin-tab-10-s-270/"
+  },
+  {
     "id": 271,
     "name": "FERCEE RED SYRUP",
     "company": "ALKEM",
