@@ -1923,6 +1923,25 @@
     "url": "/medicine/multi-vitamin-syrup/"
   },
   {
+    "id": 108,
+    "name": "KETOMAC SHAMPOO 110ML",
+    "company": "TORQUE",
+    "price": 240.0,
+    "category": "OTHERS",
+    "packing": "110 ML",
+    "saltContent": "Ketoconazole 2% w/w.",
+    "uses": "Treatment of dandruff and fungal scalp conditions such as seborrhoeic dermatitis.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417710/wgmt9crlbka1qcwwidvy.jpg",
+    "slug": "ketomac-shampoo-110ml-108",
+    "url": "/medicine/ketomac-shampoo-110ml-108/"
+  },
+  {
     "id": 110,
     "name": "HEMOFORTE SYRUP",
     "company": "TORQUE",
