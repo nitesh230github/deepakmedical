@@ -5481,6 +5481,25 @@
     "url": "/medicine/ors-revital-liq-o-200ml-375/"
   },
   {
+    "id": 377,
+    "name": "FIGARO OIL 100ML",
+    "company": null,
+    "price": 189.0,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "figaro-oil-100ml-377",
+    "url": "/medicine/figaro-oil-100ml-377/"
+  },
+  {
     "id": 380,
     "name": "LEEZOLE 3 KIT TAB",
     "company": "LEEFORD",
