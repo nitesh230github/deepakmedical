@@ -5340,6 +5340,25 @@
     "url": "/medicine/bnc-syp-200ml-350/"
   },
   {
+    "id": 353,
+    "name": "MEDIPLEX SYP 200ML",
+    "company": "MEDLEY",
+    "price": 118.5,
+    "category": "LIQUID",
+    "packing": "200 ml",
+    "saltContent": "L-Lysine hydrochloride 37.5 mg + Pyridoxine 0.75 mg + Nicotinamide 15 mg + Cyanocobalamin 2 mcg",
+    "uses": "Nutritional supplementation for lysine/B-vitamin intake; may support appetite and growth when deficiency is present.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793418358/csawiksv8humajokfc01.jpg",
+    "slug": "mediplex-syp-200ml-353",
+    "url": "/medicine/mediplex-syp-200ml-353/"
+  },
+  {
     "id": 355,
     "name": "CHERI SYRUP",
     "company": "Indchemie",
