@@ -5633,6 +5633,25 @@
     "url": "/medicine/eskuf-dx-syp-100ml-382/"
   },
   {
+    "id": 385,
+    "name": "LIV 52 DS TAB 1*60T",
+    "company": "HIMALAYA",
+    "price": 300.0,
+    "category": "TABLET_CAP",
+    "packing": "60 Tab",
+    "saltContent": "Himsra (Caper Bush) and Kasani (Chicory)",
+    "uses": "Marketed to support liver function and liver health.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793418093/j9annuq3vzwmq1uabuxg.jpg",
+    "slug": "liv-52-ds-tab-1-60t-385",
+    "url": "/medicine/liv-52-ds-tab-1-60t-385/"
+  },
+  {
     "id": 389,
     "name": "DR ORTHO OIL 60ML",
     "company": null,
