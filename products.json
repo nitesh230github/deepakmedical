@@ -4131,6 +4131,25 @@
     "url": "/medicine/amlokind-at-tab-15-s-249/"
   },
   {
+    "id": 254,
+    "name": "DICLOGESIC GEL 30G",
+    "company": "TORRENT",
+    "price": 136.4,
+    "category": "CREAM_OINT",
+    "packing": "30g",
+    "saltContent": "Diclofenac 1% w/w + Methyl salicylate 10% w/w + Menthol 5% w/w + Linseed oil 3% w/w + Capsaicin 0.025% w/w.",
+    "uses": "Local relief of muscle and joint pain, sprains, strains, backache and stiffness.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793416038/nlixdorqo4atszbaijgf.jpg",
+    "slug": "diclogesic-gel-30g-254",
+    "url": "/medicine/diclogesic-gel-30g-254/"
+  },
+  {
     "id": 256,
     "name": "NEOPAR PLUS TAB 10'S",
     "company": "LEEFORD",
