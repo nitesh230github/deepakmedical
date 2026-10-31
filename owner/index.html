@@ -32,7 +32,7 @@ main{ max-width:900px; margin:0 auto; padding:12px; }
 .row{ display:flex; gap:8px; flex-wrap:wrap; } .row > *{ flex:1 1 120px; }
 .chip{ display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; background:#eee; margin:2px 4px 0 0; }
 .chip.generic{ background:#e0f2e9; color:#0a6b43; } .chip.ethical{ background:#e3ecfb; color:#1c4fa3; }
-.chip.branded{ background:#fff0d9; color:var(--amber); } .chip.otc{ background:#f1e4fa; color:#6a2a96; }
+.chip.branded{ background:#fff0d9; color:var(--amber); } .chip.ayurvedic{ background:#e7f1d9; color:#3f6b12; } .chip.otc{ background:#f1e4fa; color:#6a2a96; }
 .chip.warn{ background:#fff0d9; color:var(--amber); } .chip.bad{ background:#fdecea; color:var(--red); }
 .muted{ color:var(--mute); font-size:13px; }
 /* login */
@@ -115,7 +115,16 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
                 <option value="month">Isi mahine expire</option>
                 <option value="expired">Expire ho chuki (stock me)</option>
                 <option value="hidden">Website par nahi dikh rahe</option>
-                <option value="notype">Type (generic/ethical) set nahi</option>
+                <option value="notype">Type set nahi</option>
+            </select>
+            <!-- Type filter: upar wale filter ke SAATH milkar chalta hai (jaise Generic + Stock wale) -->
+            <select id="typeFilter" aria-label="Type filter">
+                <option value="">Sab type</option>
+                <option value="generic">Generic</option>
+                <option value="ethical">Ethical</option>
+                <option value="otc">OTC</option>
+                <option value="ayurvedic">Ayurvedic</option>
+                <option value="branded" hidden>Branded (purana)</option>
             </select>
         </div>
         <div class="muted" id="countText" style="margin-top:6px"></div>
@@ -470,6 +479,25 @@ function matchesSearch(p, q){
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 
+/* Product ka Type: database me chhote akshar, screen par ye naam */
+const TYPE_LABELS = { generic: "Generic", ethical: "Ethical", otc: "OTC", ayurvedic: "Ayurvedic", branded: "Branded (purana)" };
+const typeLabel = t => TYPE_LABELS[t] || t;
+
+/* Type dropdown me har type ke aage kitne products hain (poori list me, search/filter se alag) */
+function updateTypeCounts(){
+    const counts = {};
+    for(const p of products){
+        const t = (summary.get(p.id) || {}).drug_type;
+        if(t) counts[t] = (counts[t] || 0) + 1;
+    }
+    for(const opt of $("typeFilter").options){
+        if(!opt.value) continue;
+        const n = counts[opt.value] || 0;
+        opt.textContent = `${typeLabel(opt.value)} (${n})`;
+        if(opt.value === "branded") opt.hidden = n === 0 && $("typeFilter").value !== "branded";   // purana type sirf tab dikhe jab kisi me ho
+    }
+}
+
 function matchesFilter(p, f){
     const s = summary.get(p.id) || {};
     if(f === "has")    return (s.batch_count || 0) > 0;
@@ -502,7 +530,10 @@ function showMore(){
 function renderList(){
     const q = $("search").value.trim();
     const f = $("filter").value;
-    const found = products.filter(p => matchesSearch(p, q) && matchesFilter(p, f));
+    const tf = $("typeFilter").value;
+    updateTypeCounts();
+    const found = products.filter(p => matchesSearch(p, q) && matchesFilter(p, f) &&
+        (!tf || (summary.get(p.id) || {}).drug_type === tf));
     const shown = found.slice(0, visibleCount);
     const remaining = found.length - shown.length;
 
@@ -518,7 +549,7 @@ function renderList(){
         const s = summary.get(p.id) || {};
         const est = expiryStatus(s.nearest_expiry);
         const chips = [
-            s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(s.drug_type)}</span>` : "",
+            s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(typeLabel(s.drug_type))}</span>` : "",
             s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">stock nahi</span>`,
             s.has_negative ? `<span class="chip bad">minus stock</span>` : "",
             p.show_on_website === false ? `<span class="chip">website par nahi</span>` : "",
@@ -607,8 +638,10 @@ function renderDetail(){
         </div>`;
 
     // ---------- Product ki jaankari + type ----------
-    const typeOpts = ["", "generic", "ethical", "branded", "otc"].map(t =>
-        `<option value="${t}" ${s.drug_type === t || (!s.drug_type && t === "") ? "selected" : ""}>${t || "— set nahi —"}</option>`).join("");
+    const typeList = ["", "generic", "ethical", "otc", "ayurvedic"];
+    if(s.drug_type === "branded") typeList.push("branded");       // purana value ho to dikhta rahe (badal sakte ho)
+    const typeOpts = typeList.map(t =>
+        `<option value="${t}" ${s.drug_type === t || (!s.drug_type && t === "") ? "selected" : ""}>${t ? typeLabel(t) : "— set nahi —"}</option>`).join("");
     const infoHTML = `
         <div class="card">
             <div style="font-weight:700;font-size:17px">${esc(p.name)}</div>
@@ -1863,6 +1896,7 @@ function setupEvents(){
 
     $("search").addEventListener("input", onFilterChange);
     $("filter").addEventListener("change", onFilterChange);
+    $("typeFilter").addEventListener("change", onFilterChange);
 
     // Neeche scroll = agle products (purane browser me sirf button chalega)
     $("loadMoreBtn").addEventListener("click", showMore);
