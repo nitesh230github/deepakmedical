@@ -5709,6 +5709,25 @@
     "url": "/medicine/poshak-oil-100ml-397/"
   },
   {
+    "id": 403,
+    "name": "HAEMOKIND GOLD SYRUP 300ML",
+    "company": "MANKIND",
+    "price": 280.75,
+    "category": "LIQUID",
+    "packing": "300 ML",
+    "saltContent": "Elemental iron 50 mg + Folic acid 0.5 mg",
+    "uses": "Prevention or treatment of iron/folate deficiency and iron-deficiency anaemia when recommended.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417216/lenu180juvhxpjiy0peg.jpg",
+    "slug": "haemokind-gold-syrup-300ml-403",
+    "url": "/medicine/haemokind-gold-syrup-300ml-403/"
+  },
+  {
     "id": 407,
     "name": "ALDIGESIC SP TAB 10",
     "company": "ALKEM",
