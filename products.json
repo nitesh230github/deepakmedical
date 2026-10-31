@@ -3424,6 +3424,25 @@
     "url": "/medicine/derobin-oint/"
   },
   {
+    "id": 195,
+    "name": "ELDEFLOX OZ KID SYP 30ML",
+    "company": "ELDER",
+    "price": 82.5,
+    "category": "LIQUID",
+    "packing": "30ML",
+    "saltContent": "Ofloxacin 50 mg + Metronidazole 100 mg",
+    "uses": "Used by a doctor for selected susceptible bacterial/protozoal infections, commonly gastrointestinal infections.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793416470/ixoedjzah3xjuggzp9s2.jpg",
+    "slug": "eldeflox-oz-kid-syp-30ml-195",
+    "url": "/medicine/eldeflox-oz-kid-syp-30ml-195/"
+  },
+  {
     "id": 199,
     "name": "ROSEDAY F10 TAB",
     "company": "USV",
