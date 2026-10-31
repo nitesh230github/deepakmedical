@@ -5500,6 +5500,25 @@
     "url": "/medicine/leezole-3-kit-tab/"
   },
   {
+    "id": 382,
+    "name": "ESKUF DX SYP 100ML",
+    "company": "LABORATE",
+    "price": 160.0,
+    "category": "LIQUID",
+    "packing": "100 ML",
+    "saltContent": "Chlorpheniramine maleate 4 mg + Dextromethorphan hydrobromide 10 mg",
+    "uses": "Temporary relief of dry cough and associated allergy/cold symptoms such as sneezing and runny nose.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793416668/expkjpyrbfjassdsbmth.jpg",
+    "slug": "eskuf-dx-syp-100ml-382",
+    "url": "/medicine/eskuf-dx-syp-100ml-382/"
+  },
+  {
     "id": 389,
     "name": "DR ORTHO OIL 60ML",
     "company": null,
