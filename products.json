@@ -5203,6 +5203,25 @@
     "url": "/medicine/b-tex/"
   },
   {
+    "id": 347,
+    "name": "GUDCEF PLUS TAB 10'S",
+    "company": "MANKIND",
+    "price": 232.02,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "gudcef-plus-tab-10-s-347",
+    "url": "/medicine/gudcef-plus-tab-10-s-347/"
+  },
+  {
     "id": 349,
     "name": "BECOSULE + SYP 200ML",
     "company": "PFIZER",
