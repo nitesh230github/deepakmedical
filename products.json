@@ -3827,6 +3827,25 @@
     "url": "/medicine/electroryte-ors-powd/"
   },
   {
+    "id": 225,
+    "name": "CLOBENATE GM CREAM 20GM",
+    "company": "INDSWIFT",
+    "price": 136.13,
+    "category": "CREAM_OINT",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793604375/ushaega9slyrz6rordda.jpg",
+    "slug": "clobenate-gm-cream-20gm-225",
+    "url": "/medicine/clobenate-gm-cream-20gm-225/"
+  },
+  {
     "id": 226,
     "name": "LAXMI SAT ISABGOL POWD",
     "company": "GIRIRAJ",
