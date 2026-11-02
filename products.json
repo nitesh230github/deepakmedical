@@ -5842,6 +5842,25 @@
     "url": "/medicine/bnc-syp-200ml-350/"
   },
   {
+    "id": 352,
+    "name": "GRENIL TAB 1*10",
+    "company": null,
+    "price": 48.75,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793620658/bhxqmbwvpa0l3oloqrna.jpg",
+    "slug": "grenil-tab-1-10-352",
+    "url": "/medicine/grenil-tab-1-10-352/"
+  },
+  {
     "id": 353,
     "name": "MEDIPLEX SYP 200ML",
     "company": "MEDLEY",
