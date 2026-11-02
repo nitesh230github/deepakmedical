@@ -5515,6 +5515,25 @@
     "url": "/medicine/charmoja-oint-15g/"
   },
   {
+    "id": 329,
+    "name": "HAJMA PACHAK CHURNA 100G",
+    "company": "Shivayu",
+    "price": 100.0,
+    "category": "OTHERS",
+    "packing": "100g",
+    "saltContent": "Senna Leaf (Cassia angustifolia) + Triphala (Amla, Behada, Harda) + Ajwain (Carum copticum) + Sonph / Fennel (Foeniculum vulgare) +  Kala Namak (Black Salt) + Gulab Phool (Rosa centifolia) + Sendha Namak (Rock Salt) + Nimbu Satwa",
+    "uses": "to support digestion, relieve chronic constipation, and address issues like hyperacidity and headaches.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793620088/ctugr5faf75sig50tds3.jpg",
+    "slug": "hajma-pachak-churna-100g-329",
+    "url": "/medicine/hajma-pachak-churna-100g-329/"
+  },
+  {
     "id": 330,
     "name": "ZANDU BALM GREEN 8G",
     "company": null,
