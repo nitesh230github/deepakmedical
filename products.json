@@ -5515,6 +5515,25 @@
     "url": "/medicine/b-tex/"
   },
   {
+    "id": 346,
+    "name": "NISE TAB 15'S",
+    "company": "DR REDDYS",
+    "price": 147.98,
+    "category": "TABLET_CAP",
+    "packing": "7*2*15",
+    "saltContent": "Nimesulide 100 mg per tablet.",
+    "uses": "Short-term relief of acute pain and inflammation, including painful musculoskeletal conditions.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606372/rqgct8axs7jrqalp7pr6.webp",
+    "slug": "nise-tab-15-s-346",
+    "url": "/medicine/nise-tab-15-s-346/"
+  },
+  {
     "id": 347,
     "name": "GUDCEF PLUS TAB 10'S",
     "company": "MANKIND",
