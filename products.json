@@ -5325,6 +5325,25 @@
     "url": "/medicine/hatric-3-syp/"
   },
   {
+    "id": 320,
+    "name": "ABHAYARISHTA 450ML",
+    "company": "BAIDYANATH",
+    "price": 220.0,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793619723/hewcighygxjawhufngwt.jpg",
+    "slug": "abhayarishta-450ml-320",
+    "url": "/medicine/abhayarishta-450ml-320/"
+  },
+  {
     "id": 321,
     "name": "HEMPUSHPA SYP 170ML",
     "company": null,
