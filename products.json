@@ -4207,6 +4207,29 @@
     "url": "/medicine/amlokind-at-tab-15-s-249/"
   },
   {
+    "id": 250,
+    "name": "ZENFLOX OZ TAB 10'S",
+    "company": "MANKIND",
+    "price": 162.07,
+    "category": "TABLET_CAP",
+    "packing": "10's",
+    "saltContent": "Ofloxacin 200 mg + Ornidazole 500 mg per tablet.",
+    "uses": "Treatment of selected susceptible bacterial and protozoal infections, as prescribed.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793602235/gytjiuh97zoxgv0zzvqv.webp",
+    "slug": "zenflox-oz-tab-10-s-250",
+    "images": [
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793602235/gytjiuh97zoxgv0zzvqv.webp",
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793602243/brtdzhhbiuu1m2djzsv6.jpg"
+    ],
+    "url": "/medicine/zenflox-oz-tab-10-s-250/"
+  },
+  {
     "id": 254,
     "name": "DICLOGESIC GEL 30G",
     "company": "TORRENT",
@@ -5184,6 +5207,25 @@
     "url": "/medicine/charmoja-oint-15g/"
   },
   {
+    "id": 330,
+    "name": "ZANDU BALM GREEN 8G",
+    "company": null,
+    "price": 46.0,
+    "category": "OTHERS",
+    "packing": "8g",
+    "saltContent": "Menthol, Eucalyptus oil, Gaultheria/wintergreen oil, Cinnamon oil, Clove oil and Camphor.",
+    "uses": "External, local relief for headache, body aches and cold-related discomfort.",
+    "bestseller": true,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793602343/exaizh2mo7lovgfar5vg.webp",
+    "slug": "zandu-balm-green-8g-330",
+    "url": "/medicine/zandu-balm-green-8g-330/"
+  },
+  {
     "id": 332,
     "name": "PANDERM ++ CREAM",
     "company": "MACLEODS",
@@ -5897,6 +5939,25 @@
     "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417216/lenu180juvhxpjiy0peg.jpg",
     "slug": "haemokind-gold-syrup-300ml-403",
     "url": "/medicine/haemokind-gold-syrup-300ml-403/"
+  },
+  {
+    "id": 406,
+    "name": "ZERODOL TH4 TAB 10",
+    "company": "IPCA",
+    "price": 275.0,
+    "category": "TABLET_CAP",
+    "packing": "10*1*10",
+    "saltContent": "Aceclofenac 100 mg + Thiocolchicoside 4 mg per tablet.",
+    "uses": "Pain associated with muscle spasm, such as selected back/neck pain, sprains and strains.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793602213/boqhb4veifx5h0uz2apm.jpg",
+    "slug": "zerodol-th4-tab-10-406",
+    "url": "/medicine/zerodol-th4-tab-10-406/"
   },
   {
     "id": 407,
