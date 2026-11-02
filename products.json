@@ -6306,6 +6306,25 @@
     "url": "/medicine/gudcef-drop-10ml-404/"
   },
   {
+    "id": 405,
+    "name": "TAXIM O 100 DT TAB 10",
+    "company": "ALKEM",
+    "price": 102.0,
+    "category": "TABLET_CAP",
+    "packing": "10's",
+    "saltContent": "Cefixime 100 mg dispersible tablet.",
+    "uses": "Treatment of susceptible bacterial infections, as prescribed.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606815/mopbwxsbwqafejlmjibr.webp",
+    "slug": "taxim-o-100-dt-tab-10-405",
+    "url": "/medicine/taxim-o-100-dt-tab-10-405/"
+  },
+  {
     "id": 406,
     "name": "ZERODOL TH4 TAB 10",
     "company": "IPCA",
