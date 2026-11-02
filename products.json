@@ -5345,7 +5345,7 @@
     "company": "CADILA",
     "price": 47.5,
     "category": "TABLET_CAP",
-    "packing": null,
+    "packing": "20*1*10",
     "saltContent": "Dicyclomine 20 mg + Paracetamol 325 mg per tablet.",
     "uses": "Relief of abdominal cramps/colicky pain and painful intestinal spasms.",
     "bestseller": false,
@@ -5354,7 +5354,7 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603574/f0z7rwioahfvmml8x280.jpg",
     "slug": "trigan-d-tab-10-s-339",
     "url": "/medicine/trigan-d-tab-10-s-339/"
   },
