@@ -4306,6 +4306,25 @@
     "url": "/medicine/zenflox-oz-tab-10-s-250/"
   },
   {
+    "id": 253,
+    "name": "MOXIYES D EYE DROP 10ML",
+    "company": "MANKIND",
+    "price": 118.12,
+    "category": "DROP",
+    "packing": "10 ml",
+    "saltContent": "Moxifloxacin 0.5% w/v + Dexamethasone 0.1% w/v.",
+    "uses": "Treatment of susceptible bacterial eye infection with associated inflammation, as prescribed.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793617206/cyxdlktwegz6ndbrfmpk.webp",
+    "slug": "moxiyes-d-eye-drop-10ml-253",
+    "url": "/medicine/moxiyes-d-eye-drop-10ml-253/"
+  },
+  {
     "id": 254,
     "name": "DICLOGESIC GEL 30G",
     "company": "TORRENT",
