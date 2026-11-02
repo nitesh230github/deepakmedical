@@ -6097,6 +6097,25 @@
     "url": "/medicine/rabitop-dsr-cap/"
   },
   {
+    "id": 396,
+    "name": "INTAGESIC SPRAY 55G",
+    "company": "INTAS",
+    "price": 216.5,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605747/ikdnxjhzs8ffp7ccire5.jpg",
+    "slug": "intagesic-spray-55g-396",
+    "url": "/medicine/intagesic-spray-55g-396/"
+  },
+  {
     "id": 397,
     "name": "POSHAK OIL 100ML",
     "company": null,
