@@ -4747,6 +4747,25 @@
     "url": "/medicine/dolo-650-tab-15-s-286/"
   },
   {
+    "id": 287,
+    "name": "DOLO 500 TAB 15'S",
+    "company": "MICRO",
+    "price": 15.12,
+    "category": "TABLET_CAP",
+    "packing": "15's",
+    "saltContent": "Paracetamol 500 mg",
+    "uses": "To relieve fever and mild-to-moderate pain such as headaches, body aches, toothaches, and menstrual cramps.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793616536/rjfhudbvpr10oehj2nep.jpg",
+    "slug": "dolo-500-tab-15-s-287",
+    "url": "/medicine/dolo-500-tab-15-s-287/"
+  },
+  {
     "id": 288,
     "name": "CROCIN ADVANCE TAB 20'S",
     "company": "ENCORE",
