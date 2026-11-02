@@ -5903,6 +5903,25 @@
     "url": "/medicine/poshak-oil-100ml-397/"
   },
   {
+    "id": 399,
+    "name": "XZYME SYRUP 225ML",
+    "company": null,
+    "price": 225.0,
+    "category": "LIQUID",
+    "packing": "225 ml",
+    "saltContent": "L-Lysine hydrochloride 35 mg + Papain 60 mg + Thiamine 1.2 mg + Niacinamide 16 mg + Pyridoxine 2 mg",
+    "uses": "Marketed as a nutritional/appetite-support syrup; papain is a digestive enzyme.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "xzyme-syrup-225ml-399",
+    "url": "/medicine/xzyme-syrup-225ml-399/"
+  },
+  {
     "id": 400,
     "name": "KUFF Q DX TAB 10",
     "company": "INTAS",
