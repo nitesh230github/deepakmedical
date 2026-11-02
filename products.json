@@ -5340,6 +5340,25 @@
     "url": "/medicine/heptaglobin-300ml-syp-300ml-337/"
   },
   {
+    "id": 339,
+    "name": "TRIGAN D TAB 10'S",
+    "company": "CADILA",
+    "price": 47.5,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": "Dicyclomine 20 mg + Paracetamol 325 mg per tablet.",
+    "uses": "Relief of abdominal cramps/colicky pain and painful intestinal spasms.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "trigan-d-tab-10-s-339",
+    "url": "/medicine/trigan-d-tab-10-s-339/"
+  },
+  {
     "id": 340,
     "name": "B TEX",
     "company": "B-Tex Ointment Mfg. Co.",
