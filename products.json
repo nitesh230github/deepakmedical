@@ -6059,6 +6059,25 @@
     "url": "/medicine/figaro-oil-100ml-377/"
   },
   {
+    "id": 378,
+    "name": "KASAMRIT HERBAL(B)",
+    "company": "BAIDYANATH",
+    "price": 77.0,
+    "category": "OTHERS",
+    "packing": "100 ML",
+    "saltContent": "Herbal blend; official Baidyanath listing includes Pippali, Sonth, Tulsi, Vasak, Tagar, Nagarmotha, Kantikari, black pepper, cinnamon, Somlata, Bach, Apamarg and Talispatra (variant formulations may differ).",
+    "uses": "Traditional support for cough, cold, throat irritation and chest/nasal congestion.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793617611/wxyfbtolgl0vhiyqawn6.jpg",
+    "slug": "kasamrit-herbal-b-378",
+    "url": "/medicine/kasamrit-herbal-b-378/"
+  },
+  {
     "id": 380,
     "name": "LEEZOLE 3 KIT TAB",
     "company": "LEEFORD",
