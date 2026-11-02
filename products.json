@@ -5751,6 +5751,25 @@
     "url": "/medicine/liv-52-ds-tab-1-60t-385/"
   },
   {
+    "id": 387,
+    "name": "VOVERAN D TAB 1*10",
+    "company": "DR REDDYS",
+    "price": 21.74,
+    "category": "TABLET_CAP",
+    "packing": "10*1*10",
+    "saltContent": "Diclofenac 50 mg (Voveran-D Tablet DT/dispersible formulation).",
+    "uses": "Relief of pain, swelling and stiffness associated with inflammatory or musculoskeletal conditions.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603239/nyjjvfvnxkjmga7ol5zi.webp",
+    "slug": "voveran-d-tab-1-10-387",
+    "url": "/medicine/voveran-d-tab-1-10-387/"
+  },
+  {
     "id": 388,
     "name": "DETTOL LIQUID 110ML",
     "company": null,
