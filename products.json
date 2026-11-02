@@ -6116,6 +6116,25 @@
     "url": "/medicine/medisalic-oint-20g-417/"
   },
   {
+    "id": 419,
+    "name": "VOLINI GEL 12G",
+    "company": null,
+    "price": 55.0,
+    "category": "CREAM_OINT",
+    "packing": "12G",
+    "saltContent": "Diclofenac diethylamine 1.16% w/w (equivalent to diclofenac sodium 1%) + Linseed oil 3% + Methyl salicylate 10% + Menthol 5%.",
+    "uses": "Local relief of muscle/joint pain and inflammation, including sprains, strains and back/neck discomfort.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "volini-gel-12g-419",
+    "url": "/medicine/volini-gel-12g-419/"
+  },
+  {
     "id": 420,
     "name": "ITONE DROP 10ML",
     "company": "Deys",
