@@ -4785,6 +4785,25 @@
     "url": "/medicine/glycodin-syp/"
   },
   {
+    "id": 301,
+    "name": "TOREX SYP 100ML",
+    "company": "TORQUE",
+    "price": 140.0,
+    "category": "LIQUID",
+    "packing": "100 ML",
+    "saltContent": "Each 5 ml: Diphenhydramine 12.5 mg + Ammonium chloride 125 mg + Sodium citrate 55 mg + Terpin hydrate 7.5 mg.",
+    "uses": "Cough with mucus and associated cold/allergy symptoms such as runny nose, sneezing or throat irritation.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603447/c3wohihu2feju9oipkqp.jpg",
+    "slug": "torex-syp-100ml-301",
+    "url": "/medicine/torex-syp-100ml-301/"
+  },
+  {
     "id": 302,
     "name": "ITROSTRED 200 CAP",
     "company": "LEEFORD",
