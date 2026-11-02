@@ -3675,6 +3675,25 @@
     "url": "/medicine/choronex-gel/"
   },
   {
+    "id": 215,
+    "name": "CIPLADINE OINT 20G",
+    "company": "CIPLA",
+    "price": 61.07,
+    "category": "CREAM_OINT",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "cipladine-oint-20g-215",
+    "url": "/medicine/cipladine-oint-20g-215/"
+  },
+  {
     "id": 216,
     "name": "CIPCAL 500 TAB",
     "company": "CIPLA",
