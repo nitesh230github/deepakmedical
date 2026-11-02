@@ -4610,6 +4610,25 @@
     "url": "/medicine/crocin-advance-tab-20-s-288/"
   },
   {
+    "id": 289,
+    "name": "VAT FIT TAB 10'S",
+    "company": null,
+    "price": 300.0,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603075/ulzhs6oug05o4nuyozrf.jpg",
+    "slug": "vat-fit-tab-10-s-289",
+    "url": "/medicine/vat-fit-tab-10-s-289/"
+  },
+  {
     "id": 291,
     "name": "ORTHO AID OIL",
     "company": "LEEFORD",
@@ -5905,7 +5924,7 @@
   {
     "id": 399,
     "name": "XZYME SYRUP 225ML",
-    "company": null,
+    "company": "ELDER",
     "price": 225.0,
     "category": "LIQUID",
     "packing": "225 ml",
@@ -5917,7 +5936,7 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603025/zbpotlcvnyj4x9cw6nfk.jpg",
     "slug": "xzyme-syrup-225ml-399",
     "url": "/medicine/xzyme-syrup-225ml-399/"
   },
