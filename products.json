@@ -5325,6 +5325,25 @@
     "url": "/medicine/hatric-3-syp/"
   },
   {
+    "id": 319,
+    "name": "ASHOKARISHTA 450ML",
+    "company": "BAIDYANATH",
+    "price": 165.0,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793619862/ugac4bzsa2acq1uqa07a.jpg",
+    "slug": "ashokarishta-450ml-319",
+    "url": "/medicine/ashokarishta-450ml-319/"
+  },
+  {
     "id": 320,
     "name": "ABHAYARISHTA 450ML",
     "company": "BAIDYANATH",
