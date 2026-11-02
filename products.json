@@ -475,6 +475,25 @@
     "url": "/medicine/polybion-lc-syrup/"
   },
   {
+    "id": 29,
+    "name": "POLYBION ACIVE 150ML",
+    "company": "P&G",
+    "price": 180.0,
+    "category": "OTHERS",
+    "packing": "150 ML",
+    "saltContent": "Cyanocobalamin 3 mcg + Thiamine hydrochloride 2.5 mg + Pyridoxine hydrochloride 1 mg + Lysine hydrochloride 375 mg + Nicotinamide 25 mg + Dexpanthenol 3 mg + Riboflavin sodium phosphate 3.5 mg",
+    "uses": "to support the body's nutritional needs during recovery and builds immunity",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793607013/wuq7bx5vyqupbtl0kmaw.webp",
+    "slug": "polybion-acive-150ml-29",
+    "url": "/medicine/polybion-acive-150ml-29/"
+  },
+  {
     "id": 30,
     "name": "NEUROBION FORTE TAB",
     "company": "P&G",
@@ -6038,6 +6057,25 @@
     "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793418093/j9annuq3vzwmq1uabuxg.jpg",
     "slug": "liv-52-ds-tab-1-60t-385",
     "url": "/medicine/liv-52-ds-tab-1-60t-385/"
+  },
+  {
+    "id": 386,
+    "name": "OTEK AC+ EAR DROP 5ML",
+    "company": "FDC LTD",
+    "price": 82.35,
+    "category": "DROP",
+    "packing": "5 ml",
+    "saltContent": "Beclometasone 0.025% w/v + Chloramphenicol 5% w/v + Clotrimazole 1% w/v + Lidocaine 2% w/v.",
+    "uses": "Treatment of selected ear infections; helps relieve ear pain, itching and irritation.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793607212/qnrajh69zczkgcctitqu.jpg",
+    "slug": "otek-ac-ear-drop-5ml-386",
+    "url": "/medicine/otek-ac-ear-drop-5ml-386/"
   },
   {
     "id": 387,
