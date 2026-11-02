@@ -5709,6 +5709,25 @@
     "url": "/medicine/montel-lc-syp-30ml-357/"
   },
   {
+    "id": 361,
+    "name": "SOFRAMYCIN CREAM 30G",
+    "company": null,
+    "price": 53.53,
+    "category": "CREAM_OINT",
+    "packing": "30g",
+    "saltContent": "Framycetin sulphate 1% w/w.",
+    "uses": "Topical treatment of susceptible bacterial skin infections, including infected minor wounds, burns and ulcers, as directed.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606736/grhdumaetlu3lmwvs6zb.jpg",
+    "slug": "soframycin-cream-30g-361",
+    "url": "/medicine/soframycin-cream-30g-361/"
+  },
+  {
     "id": 365,
     "name": "HAJMOLA REGULAR JAR 1",
     "company": "DABUR",
