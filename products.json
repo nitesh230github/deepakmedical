@@ -5629,6 +5629,25 @@
     "url": "/medicine/prsarni-oil-50ml-344/"
   },
   {
+    "id": 345,
+    "name": "KUMARI ASAV 450ML",
+    "company": "BAIDYANATH",
+    "price": 205.0,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793619385/erfgw9dl3bmgsacl8cpv.jpg",
+    "slug": "kumari-asav-450ml-345",
+    "url": "/medicine/kumari-asav-450ml-345/"
+  },
+  {
     "id": 346,
     "name": "NISE TAB 15'S",
     "company": "DR REDDYS",
