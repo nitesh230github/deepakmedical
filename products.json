@@ -5591,6 +5591,25 @@
     "url": "/medicine/b-tex/"
   },
   {
+    "id": 344,
+    "name": "PRSARNI OIL 50ML",
+    "company": "BAIDYANATH",
+    "price": 142.0,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793618498/ioadcbp3xtydkbenxhdy.jpg",
+    "slug": "prsarni-oil-50ml-344",
+    "url": "/medicine/prsarni-oil-50ml-344/"
+  },
+  {
     "id": 346,
     "name": "NISE TAB 15'S",
     "company": "DR REDDYS",
