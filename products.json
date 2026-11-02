@@ -4074,6 +4074,25 @@
     "url": "/medicine/dulcoflex-tab/"
   },
   {
+    "id": 241,
+    "name": "GLUCONORM G1 TAB 15'S",
+    "company": "LUPIN",
+    "price": 255.5,
+    "category": "TABLET_CAP",
+    "packing": "10*1*15",
+    "saltContent": "Glimepiride 1 mg + Metformin hydrochloride 500 mg per tablet",
+    "uses": "Control of blood glucose in adults with type 2 diabetes, alongside diet and exercise.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793603989/f0pbmopkiz77kdtbznpn.webp",
+    "slug": "gluconorm-g1-tab-15-s-241",
+    "url": "/medicine/gluconorm-g1-tab-15-s-241/"
+  },
+  {
     "id": 242,
     "name": "NIZER GEL",
     "company": "USV",
