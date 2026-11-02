@@ -4368,7 +4368,7 @@
     "company": "ELDER",
     "price": 205.0,
     "category": "LIQUID",
-    "packing": null,
+    "packing": "225ML",
     "saltContent": "L-lysine 35 mg, nicotinamide 16 mg, zinc sulphate 12 mg, vitamin E 7.5 mg, D-panthenol 5 mg, B1 1.2 mg, B2 1.4 mg, B6 2 mg, vitamin A 600 mcg, vitamin D3 400 IU, B12 1 mcg and trace minerals.",
     "uses": "Nutritional supplementation to support vitamin/mineral intake and general wellbeing.",
     "bestseller": false,
@@ -4377,7 +4377,7 @@
     "scheme": null,
     "rx": false,
     "description": "",
-    "image": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606218/bmghvheuq8trbuuyfdki.jpg",
     "slug": "neurovit-syp-225ml-260",
     "url": "/medicine/neurovit-syp-225ml-260/"
   },
@@ -6342,6 +6342,25 @@
     "image": "https://deepakmedical.vercel.app/images/amyron_syp.jpg",
     "slug": "amyron-syrup-200ml-411",
     "url": "/medicine/amyron-syrup-200ml-411/"
+  },
+  {
+    "id": 412,
+    "name": "MOOV OINT 10G",
+    "company": "RECKITT",
+    "price": 68.0,
+    "category": "CREAM_OINT",
+    "packing": "10 g",
+    "saltContent": "Methyl salicylate (wintergreen oil) 15% w/w + Menthol 5% w/w + Eucalyptus oil 2% w/w + Turpentine oil 3% w/w.",
+    "uses": "Temporary topical relief of muscle aches, back/neck pain, joint discomfort, sprains and strains.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606317/cr6bcooptulv1ihqkgpz.webp",
+    "slug": "moov-oint-10g-412",
+    "url": "/medicine/moov-oint-10g-412/"
   },
   {
     "id": 413,
