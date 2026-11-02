@@ -5553,6 +5553,25 @@
     "url": "/medicine/gudcef-plus-tab-10-s-347/"
   },
   {
+    "id": 348,
+    "name": "POLYBION ACTIVE 300ML SYP 300ML",
+    "company": "P&G",
+    "price": 304.68,
+    "category": "LIQUID",
+    "packing": "300 ML",
+    "saltContent": "Cyanocobalamin 3 mcg + Thiamine hydrochloride 2.5 mg + Pyridoxine hydrochloride 1 mg + Lysine hydrochloride 375 mg + Nicotinamide 25 mg + Dexpanthenol 3 mg + Riboflavin sodium phosphate 3.5 mg",
+    "uses": "to support the body's nutritional needs during recovery and builds immunity",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606497/vine8jed8vycpdoz0oes.webp",
+    "slug": "polybion-active-300ml-syp-300ml-348",
+    "url": "/medicine/polybion-active-300ml-syp-300ml-348/"
+  },
+  {
     "id": 349,
     "name": "BECOSULE + SYP 200ML",
     "company": "PFIZER",
