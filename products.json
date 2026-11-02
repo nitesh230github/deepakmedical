@@ -5633,6 +5633,25 @@
     "url": "/medicine/p40-tab/"
   },
   {
+    "id": 357,
+    "name": "MONTEL LC SYP 30ML",
+    "company": "MEDLEY",
+    "price": 69.0,
+    "category": "LIQUID",
+    "packing": "30ML",
+    "saltContent": "Montelukast + Levocetirizine",
+    "uses": "Used for allergic rhinitis symptoms; montelukast may be prescribed in selected allergy/asthma-related conditions.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606046/ggj03iy3lpjsg8tiplz0.jpg",
+    "slug": "montel-lc-syp-30ml-357",
+    "url": "/medicine/montel-lc-syp-30ml-357/"
+  },
+  {
     "id": 365,
     "name": "HAJMOLA REGULAR JAR 1",
     "company": "DABUR",
