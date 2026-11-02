@@ -4363,6 +4363,25 @@
     "url": "/medicine/eldervit-syp-225ml-259/"
   },
   {
+    "id": 260,
+    "name": "NEUROVIT SYP 225ML",
+    "company": "ELDER",
+    "price": 205.0,
+    "category": "LIQUID",
+    "packing": null,
+    "saltContent": "L-lysine 35 mg, nicotinamide 16 mg, zinc sulphate 12 mg, vitamin E 7.5 mg, D-panthenol 5 mg, B1 1.2 mg, B2 1.4 mg, B6 2 mg, vitamin A 600 mcg, vitamin D3 400 IU, B12 1 mcg and trace minerals.",
+    "uses": "Nutritional supplementation to support vitamin/mineral intake and general wellbeing.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "",
+    "slug": "neurovit-syp-225ml-260",
+    "url": "/medicine/neurovit-syp-225ml-260/"
+  },
+  {
     "id": 261,
     "name": "CEFDRYL 100 SYP 30ML",
     "company": "LABORATE",
