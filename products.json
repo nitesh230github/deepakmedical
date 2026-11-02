@@ -4401,6 +4401,25 @@
     "url": "/medicine/cefdryl-50-syp-30ml-262/"
   },
   {
+    "id": 263,
+    "name": "D FRESH MR TAB 10'S",
+    "company": "SMART",
+    "price": 60.0,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605601/pjdnpdvhifryhlctotxp.jpg",
+    "slug": "d-fresh-mr-tab-10-s-263",
+    "url": "/medicine/d-fresh-mr-tab-10-s-263/"
+  },
+  {
     "id": 267,
     "name": "FASTAC Fast Action tab",
     "company": "NOVITA",
