@@ -4652,6 +4652,25 @@
     "url": "/medicine/bandy-plus-syp-10-ml-281/"
   },
   {
+    "id": 282,
+    "name": "POLYBION LC SYP 300 ML",
+    "company": "P&G",
+    "price": 286.42,
+    "category": "LIQUID",
+    "packing": "300 ML",
+    "saltContent": "Per 5 ml: Cyanocobalamin 3 mcg + D-Panthenol 3 mg + L-Lysine 375 mg + Nicotinamide 25 mg + Riboflavin 3.5 mg + Thiamine 2.5 mg + Pyridoxine 1 mg (same listed formula as 150 ml version).",
+    "uses": "Nutritional support for B-vitamin/lysine intake, energy metabolism and appetite when intake is inadequate.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793606930/uixnfzqhij8fynex8ker.jpg",
+    "slug": "polybion-lc-syp-300-ml-282",
+    "url": "/medicine/polybion-lc-syp-300-ml-282/"
+  },
+  {
     "id": 283,
     "name": "VASOGRAIN EC TAB",
     "company": "CADILA",
