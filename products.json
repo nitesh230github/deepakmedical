@@ -4515,6 +4515,29 @@
     "url": "/medicine/lykorich-z-syrup/"
   },
   {
+    "id": 276,
+    "name": "DEFLATEK 6 TAB 10'S",
+    "company": "MEDITEK",
+    "price": 160.0,
+    "category": "TABLET_CAP",
+    "packing": "30*1*10",
+    "saltContent": "Deflazacort (6.0 mg)",
+    "uses": "reduces inflammation and suppresses an overactive immune system",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605035/up20dvck96wdozu7neyd.jpg",
+    "slug": "deflatek-6-tab-10-s-276",
+    "images": [
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605035/up20dvck96wdozu7neyd.jpg",
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605063/pz9teyifa4zb26xqv5tu.jpg"
+    ],
+    "url": "/medicine/deflatek-6-tab-10-s-276/"
+  },
+  {
     "id": 277,
     "name": "MECOFOL PLUS NF CAP 10'S",
     "company": "INTAS",
@@ -6129,6 +6152,25 @@
     "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793417216/lenu180juvhxpjiy0peg.jpg",
     "slug": "haemokind-gold-syrup-300ml-403",
     "url": "/medicine/haemokind-gold-syrup-300ml-403/"
+  },
+  {
+    "id": 404,
+    "name": "GUDCEF DROP 10ML",
+    "company": "MANKIND",
+    "price": 96.41,
+    "category": "DROP",
+    "packing": null,
+    "saltContent": "Cefpodoxime (as cefpodoxime proxetil)",
+    "uses": "Treatment of susceptible bacterial infections, as prescribed.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793605506/kcbjbbfdwwrnztommoeq.jpg",
+    "slug": "gudcef-drop-10ml-404",
+    "url": "/medicine/gudcef-drop-10ml-404/"
   },
   {
     "id": 406,
