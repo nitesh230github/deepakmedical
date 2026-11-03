@@ -4283,6 +4283,25 @@
     "url": "/medicine/telvas-40-tab/"
   },
   {
+    "id": 247,
+    "name": "LEVOLIN .31 RESPULES 2.5ML",
+    "company": "CIPLA",
+    "price": 6.73,
+    "category": "OTHERS",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793681769/otfbaeduhootxjh4cpeh.webp",
+    "slug": "levolin-31-respules-2-5ml-247",
+    "url": "/medicine/levolin-31-respules-2-5ml-247/"
+  },
+  {
     "id": 248,
     "name": "MAHACEF 200 TAB",
     "company": "MANKIND",
