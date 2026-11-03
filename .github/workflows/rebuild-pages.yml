@@ -13,7 +13,7 @@
 name: Rebuild product pages from Supabase
 
 on:
- # workflow_dispatch:            # Actions tab se manual + api/rebuild.js se
+  workflow_dispatch:            # Actions tab se manual + api/rebuild.js se
  # repository_dispatch:
  #   types: [products-updated]
 #  schedule:
