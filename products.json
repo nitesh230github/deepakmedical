@@ -456,6 +456,25 @@
     "url": "/medicine/ciplox-d-drop/"
   },
   {
+    "id": 27,
+    "name": "CANDID MOUTH PAINT 20ML",
+    "company": "GLENMARK",
+    "price": 189.5,
+    "category": "OTHERS",
+    "packing": "20 ML",
+    "saltContent": "Clotrimazole (1% w/v)",
+    "uses": "Treats fungal and yeast overgrowth inside the mouth. Relieves burning, irritation, and soreness caused by oral fungal infection.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793681520/ki350hfv013btbwfrn0g.jpg",
+    "slug": "candid-mouth-paint-20ml-27",
+    "url": "/medicine/candid-mouth-paint-20ml-27/"
+  },
+  {
     "id": 28,
     "name": "POLYBION LC SYRUP",
     "company": "P&G",
