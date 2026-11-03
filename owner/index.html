@@ -61,6 +61,9 @@ table.bt td.sup{ max-width:90px; overflow:hidden; text-overflow:ellipsis; }
 .imgs .im button{ padding:2px 6px; margin:2px 1px 0; }
 details.card > summary{ cursor:pointer; margin:0; color:var(--txt); }
 textarea{ resize:vertical; }
+.bo .nm{ font-weight:600; font-size:15px; } .bo .short{ margin:6px 0; } .bo .sup-line{ font-size:13px; margin-top:2px; }
+.bo.done{ opacity:.6; } .bo .ord{ float:right; font-size:12px; color:var(--mute); display:flex; gap:5px; align-items:center; }
+.bo .ord input{ width:auto; } h3.grp{ margin:16px 0 6px; font-size:15px; background:#eef4ff; padding:6px 10px; border-radius:8px; }
 .role-badge{ background:#fff3cd; color:#7a5b00; padding:2px 8px; border-radius:12px; font-size:12px; margin-left:6px; }
 td.exp-soon{ color:var(--amber); font-weight:600; } td.exp-bad{ color:var(--red); font-weight:600; }
 .calc{ background:#f3f7ff; border:1px dashed #9db8e8; border-radius:8px; padding:8px 10px; margin-top:10px; font-size:14px; }
@@ -108,6 +111,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         <div class="row" style="margin-top:8px">
             <select id="filter" aria-label="Filter">
                 <option value="all">Sab products</option>
+                <option value="buy">🛒 Buy order (minimum se kam)</option>
                 <option value="has">Stock wale</option>
                 <option value="none">Stock nahi</option>
                 <option value="neg">Minus stock (Marg)</option>
@@ -128,6 +132,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
             </select>
         </div>
         <div class="muted" id="countText" style="margin-top:6px"></div>
+        <button class="ghost small" id="buyOpenBtn" style="margin-top:8px">🛒 Buy order</button>
         <button class="ghost small" id="impOpenBtn" style="margin-top:8px">📦 Marg import</button>
         <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
     </div>
@@ -142,6 +147,39 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 <!-- =========================================================
      3. PRODUCT DETAIL (batches, rates, form)
 ========================================================= -->
+<section id="buyView" hidden>
+    <button class="ghost small" id="buyBackBtn">← Wapas list</button>
+    <div class="card" style="margin-top:8px">
+        <b>🛒 Buy order</b>
+        <div class="muted" id="buyFresh" style="margin-top:4px"></div>
+        <div class="row" style="margin-top:8px">
+            <button id="tabBuy">Buy order</button>
+            <button class="ghost" id="tabSlow">🐌 Slow / Dead stock</button>
+        </div>
+        <input id="buySearch" type="search" placeholder="🔍 Naam / company / salt se dhundho..." autocomplete="off" style="margin-top:8px">
+        <div class="row" style="margin-top:8px">
+            <select id="buyType" aria-label="Type">
+                <option value="">Sab type</option><option value="generic">Generic</option><option value="ethical">Ethical</option>
+                <option value="otc">OTC</option><option value="ayurvedic">Ayurvedic</option>
+            </select>
+            <select id="buySupplier" class="buy-only" aria-label="Supplier"><option value="">Sab supplier</option></select>
+            <select id="buyGroup" class="buy-only" aria-label="List ka tareeka">
+                <option value="product">Product-wise</option><option value="supplier">Supplier-wise</option>
+            </select>
+            <select id="buyAge" class="slow-only" aria-label="Slow ya dead" hidden>
+                <option value="">Slow + Dead</option><option value="slow">Sirf Slow (90+ din)</option><option value="dead">Sirf Dead (180+ din)</option>
+            </select>
+        </div>
+        <label class="buy-only" style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px;color:var(--txt)">
+            <input type="checkbox" id="buyHideOrdered" style="width:auto"> Order ho chuke chhupao
+        </label>
+        <div class="muted slow-only" hidden style="margin-top:8px">Ye purchase ki tarikh se andaza hai (jo purana maal abhi bhi bacha hai). Bikri report item code ke saath aane par aur pakka ho jayega.</div>
+        <div id="buyCount" style="margin-top:8px"></div>
+    </div>
+    <div id="buyMsg"></div>
+    <div id="buyList"></div>
+</section>
+
 <section id="importView" hidden>
     <button class="ghost small" id="impBackBtn">← Wapas list</button>
     <div class="card" style="margin-top:8px">
@@ -199,6 +237,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      8c. MARG PARSE+PLAN - Marg report padhna, database se milakar plan banana
      8d. MARG IMPORT   - import screen, save, undo, inventory summary
      8e. WEBSITE       - website details, images (Cloudinary), pages rebuild
+     8f. BUY ORDER     - minimum se kam stock, primary/secondary supplier, order tick, slow/dead stock
      9. INIT          - page khulte hi shuru
 
    SECURITY: Yahan sirf PUBLISHABLE key hai (public hoti hai).
@@ -451,7 +490,7 @@ let products = [];          // sab products (public table)
 let summary = new Map();    // product_id -> { drug_type, batch_count, total_qty, min_net_rate, nearest_expiry }
 let listDirty = false;      // batch badli to wapas list me jaate hi summary dobara laao
 
-const SUMMARY_SELECT = "owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry,has_negative&order=product_id.asc";
+const SUMMARY_SELECT = "owner_product_summary?select=product_id,drug_type,batch_count,total_qty,min_net_rate,nearest_expiry,has_negative,min_qty,ordered_at&order=product_id.asc";
 
 async function loadData(){
     const [prods, sums] = await Promise.all([
@@ -506,6 +545,7 @@ function matchesFilter(p, f){
         const fl = expFlags.get(p.id);
         return !!(fl && fl[f === "soon" ? "near" : f]);
     }
+    if(f === "buy")    return isBelowMin(p.id);
     if(f === "notype") return !s.drug_type;
     if(f === "neg")    return s.has_negative === true;
     if(f === "hidden") return p.show_on_website === false;
@@ -552,6 +592,7 @@ function renderList(){
             s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(typeLabel(s.drug_type))}</span>` : "",
             s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">stock nahi</span>`,
             s.has_negative ? `<span class="chip bad">minus stock</span>` : "",
+            isBelowMin(p.id) ? `<span class="chip bad">kam stock ${sellable(p.id)}/${s.min_qty}</span>` : "",
             p.show_on_website === false ? `<span class="chip">website par nahi</span>` : "",
             s.min_net_rate != null ? `<span class="chip">net ${rs(s.min_net_rate)}</span>` : "",
             est !== null ? `<span class="chip ${est === "expired" || est === "month" ? "bad" : est === "near" ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
@@ -576,6 +617,7 @@ function showList(){
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
+    $("buyView").hidden = true;
     $("listView").hidden = false;
     if(listDirty){ reloadSummary().then(renderList).catch(() => {}); }
     renderList();
@@ -597,6 +639,7 @@ async function openProduct(id){
     $("listView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
+    $("buyView").hidden = true;
     $("detailView").hidden = false;
     showMsg($("detailMsg"), "");
     $("detailBody").innerHTML = `<div class="card muted">Loading...</div>`;
@@ -650,6 +693,9 @@ function renderDetail(){
             <div class="row" style="margin-top:10px">
                 <div><label>Website par MRP (customer ko ye dikhta hai)</label><div style="font-weight:700">${rs(p.price)}</div></div>
                 <div><label>Type</label><select id="typeSel" ${isAdmin() ? "" : "disabled"}>${typeOpts}</select></div>
+                <div><label>Minimum quantity (isse kam ho to Buy order me)</label>
+                    <input id="minQty" type="number" min="0" step="1" inputmode="numeric" placeholder="0 = list me nahi" value="${s.min_qty ?? ""}" ${isAdmin() ? "" : "disabled"}>
+                    <div class="muted">Abhi bikne layak stock: <b>${sellable(p.id)}</b></div></div>
             </div>
             <div style="margin-top:10px">
                 <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)">
@@ -1589,8 +1635,15 @@ let expFlags = new Map();     // product_id -> { expired, month, near }  (sirf s
 
 async function refreshStockSummary(){
     try{
-        stockRowsCache = await apiAll("product_batches?select=product_id,stock_qty,effective_rate,expiry_date&stock_qty=neq.0&order=id.asc");
+        stockRowsCache = await apiAll("product_batches?select=product_id,stock_qty,effective_rate,expiry_date,purchase_date&stock_qty=neq.0&order=id.asc");
     }catch(e){ stockRowsCache = []; }
+
+    // Bikne layak stock: saari batches ka jod, expire ho chuki ko chhodkar, minus stock ko 0 maankar
+    sellableMap = new Map();
+    for(const b of stockRowsCache){
+        const q = Number(b.stock_qty);
+        if(q > 0 && expiryStatus(b.expiry_date) !== "expired") sellableMap.set(b.product_id, (sellableMap.get(b.product_id) || 0) + q);
+    }
 
     // Har product me kisi bhi stock wali batch ka expiry status (filter ke liye)
     expFlags = new Map();
@@ -1829,6 +1882,299 @@ async function requestRebuild(force = false){
 
 
 /* =========================================================
+   8f. BUY ORDER  +  SLOW / DEAD STOCK
+   ---------------------------------------------------------
+   Buy order = jin products ka "bikne layak stock" Minimum quantity se KAM hai.
+     - Bikne layak stock = saari batches ka jod, expire ho chuki batch NAHI ginte, minus stock 0 maante hain
+     - Minimum khaali ya 0 ho to product list me nahi aata
+     - Har product ke Primary (sabse sasta) aur Secondary (doosra sasta) supplier dikhte hain
+       (net rate = discount + scheme + GST ke baad, har supplier ki AAKHRI purchase ka)
+     - "Order ho gaya" tick: stock wapas theek hote hi apne aap hat jata hai
+   Slow / Dead stock = purani purchase ka maal jo abhi bhi bacha hai (bikri report ke bina andaza)
+========================================================= */
+const BUY = {
+    SLOW_DAYS: 90,             // itne din purana maal abhi bhi stock me = Slow
+    DEAD_DAYS: 180,            // itne din purana = Dead
+    ORDER_WARN_DAYS: 7,        // order ho gaya tick ko itne din ho gaye aur stock nahi badha = "maal nahi aaya?"
+    STALE_STOCK_DAYS: 2        // Marg import itne din se purana ho to warning
+};
+
+let sellableMap = new Map();   // product_id -> bikne layak stock
+let buyBatches = [];           // supplier ranking ke liye (supplier + net rate wali batches)
+let supplierRank = new Map();  // product_id -> [{name, rate, scheme, date}, ...] sasta pehle
+let buyTab = "buy";            // "buy" ya "slow"
+let lastMargAt = null;         // Marg import aakhri baar kab hua
+let backTo = "list";           // product page se "Wapas" kahan jaye ("list" ya "buy")
+
+const sellable = id => sellableMap.get(id) || 0;
+
+/* Product ka stock minimum se kam hai? (minimum khaali/0 = kabhi nahi) */
+function isBelowMin(id){
+    const s = summary.get(id) || {};
+    return Number(s.min_qty) > 0 && sellable(id) < Number(s.min_qty);
+}
+
+const daysSince = iso => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
+const fmtShort = d => d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "-";
+
+/* Har product ke suppliers: har supplier ki aakhri purchase ka net rate, sasta pehle */
+function buildSupplierRank(){
+    const per = new Map();                          // product_id -> Map(supplier -> best row)
+    for(const r of buyBatches){
+        const name = String(r.supplier || "").trim().toUpperCase();
+        if(!name || r.net_rate == null) continue;
+        const key = (r.purchase_date || "") + "|" + String(r.id).padStart(12, "0");
+        if(!per.has(r.product_id)) per.set(r.product_id, new Map());
+        const m = per.get(r.product_id), cur = m.get(name);
+        if(!cur || key > cur.key){
+            m.set(name, { name, rate: Number(r.net_rate), date: r.purchase_date, key,
+                          scheme: r.scheme_buy > 0 && r.scheme_free > 0 ? r.scheme_buy + "+" + r.scheme_free : "" });
+        }
+    }
+    supplierRank = new Map();
+    for(const [pid, m] of per){
+        supplierRank.set(pid, [...m.values()].sort((a, b) => a.rate - b.rate || String(b.date || "").localeCompare(String(a.date || ""))));
+    }
+}
+
+/* ---------- Screen kholna ---------- */
+async function openBuyView(){
+    $("listView").hidden = true;
+    $("detailView").hidden = true;
+    $("buyView").hidden = false;
+    backTo = "list";
+    showMsg($("buyMsg"), "");
+    $("buyList").innerHTML = `<div class="card muted">Load ho raha hai...</div>`;
+    try{
+        await reloadSummary();
+        await Promise.all([
+            refreshStockSummary(),
+            apiAll("product_batches?select=id,product_id,supplier,net_rate,purchase_date,scheme_buy,scheme_free&supplier=not.is.null&net_rate=not.is.null&order=id.asc")
+                .then(rows => { buyBatches = rows; }),
+            api("product_batches?select=updated_at&source=eq.marg&order=updated_at.desc&limit=1")
+                .then(rows => { lastMargAt = rows.length ? rows[0].updated_at : null; })
+        ]);
+        buildSupplierRank();
+        if(isAdmin()) await clearFulfilledOrders();
+        renderBuy();
+    }catch(e){
+        $("buyList").innerHTML = "";
+        showMsg($("buyMsg"), e.message);
+    }
+}
+
+/* Jin products ka stock ab theek ho gaya, unka "order ho gaya" tick hata do (sirf owner) */
+async function clearFulfilledOrders(){
+    const ids = [...summary.values()].filter(s => s.ordered_at && !isBelowMin(s.product_id)).map(s => s.product_id);
+    if(!ids.length) return;
+    try{
+        for(const part of chunked(ids, 100)){
+            await api(`product_private?product_id=in.(${part.join(",")})`, { method: "PATCH", body: { ordered_at: null } });
+        }
+        ids.forEach(id => { summary.get(id).ordered_at = null; });
+    }catch(e){ /* zaroori nahi, agli baar phir koshish hogi */ }
+}
+
+function setBuyTab(tab){
+    buyTab = tab;
+    renderBuy();
+}
+
+/* ---------- Buy order ki list ---------- */
+function buyItems(){
+    const q = $("buySearch").value.trim(), tf = $("buyType").value, sf = $("buySupplier").value, hide = $("buyHideOrdered").checked;
+    const out = [];
+    for(const p of products){
+        if(!isBelowMin(p.id)) continue;
+        const s = summary.get(p.id) || {};
+        if(!matchesSearch(p, q)) continue;
+        if(tf && s.drug_type !== tf) continue;
+        const sup = supplierRank.get(p.id) || [];
+        if(sf && !sup.slice(0, 2).some(x => x.name === sf)) continue;
+        const ordered = !!s.ordered_at;
+        if(hide && ordered) continue;
+        const stock = sellable(p.id), min = Number(s.min_qty);
+        out.push({ p, s, stock, min, sup, ordered });
+    }
+    // order ho chuke neeche; baaki: stock/min sabse kam pehle (0 stock sabse upar), phir zyada kam, phir naam
+    out.sort((a, b) => (a.ordered - b.ordered) || (a.stock / a.min - b.stock / b.min) || ((b.min - b.stock) - (a.min - a.stock)) || a.p.name.localeCompare(b.p.name));
+    return out;
+}
+
+function supLine(n, x){
+    return x ? `<div class="sup-line">${n} <b>${esc(x.name)}</b> · ${rs(x.rate)}${x.scheme ? " (" + x.scheme + ")" : ""} <span class="muted">· ${fmtShort(x.date)}</span></div>`
+             : `<div class="sup-line muted">${n} —</div>`;
+}
+
+function buyCardHTML(it){
+    const { p, s, stock, min, sup, ordered } = it;
+    const days = ordered ? daysSince(s.ordered_at) : 0;
+    const typ = s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(typeLabel(s.drug_type))}</span>` : "";
+    return `<div class="card bo ${ordered ? "done" : ""}">
+        <label class="ord"><input type="checkbox" class="ord-tick" data-id="${p.id}" ${ordered ? "checked" : ""} ${isAdmin() ? "" : "disabled"}>
+            Order ho gaya${ordered ? " · " + (days === 0 ? "aaj" : days + " din pehle") : ""}
+            ${ordered && days >= BUY.ORDER_WARN_DAYS ? `<span class="chip bad">maal nahi aaya?</span>` : ""}</label>
+        <div class="nm" data-open="${p.id}" style="cursor:pointer">${esc(p.name)}</div>
+        <div class="muted">${esc(p.company)} · ${esc(p.packing)} ${typ}</div>
+        <div class="short">Stock <b class="${stock === 0 ? "exp-bad" : ""}">${stock}</b> / Minimum <b>${min}</b> · <b class="exp-bad">${min - stock} kam</b></div>
+        ${sup.length ? supLine("①", sup[0]) + supLine("②", sup[1]) : `<div class="sup-line muted">Supplier ka record nahi</div>`}
+    </div>`;
+}
+
+function renderBuy(){
+    $("tabBuy").className = buyTab === "buy" ? "" : "ghost";
+    $("tabSlow").className = buyTab === "slow" ? "" : "ghost";
+    document.querySelectorAll(".buy-only").forEach(el => { el.hidden = buyTab !== "buy"; });
+    document.querySelectorAll(".slow-only").forEach(el => { el.hidden = buyTab !== "slow"; });
+
+    // Stock kitna taaza hai
+    const fresh = $("buyFresh");
+    if(!lastMargAt){
+        fresh.innerHTML = `<span class="exp-bad">Marg import abhi tak nahi hua, stock ka number bharosemand nahi.</span>`;
+    }else{
+        const d = daysSince(lastMargAt), stale = d >= BUY.STALE_STOCK_DAYS;
+        fresh.innerHTML = `Stock aakhri update: <b>${new Date(lastMargAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b> (${d === 0 ? "aaj" : d + " din pehle"})` +
+            (stale ? ` <span class="exp-bad">· stock purana hai, pehle Marg import karo</span>` : "");
+    }
+    if(buyTab === "buy") renderBuyOrderTab(); else renderSlowTab();
+}
+
+function renderBuyOrderTab(){
+    // Supplier dropdown: jo suppliers abhi list me primary/secondary hain
+    const base = (() => {  // supplier filter ke bina list
+        const keep = $("buySupplier").value; $("buySupplier").value = "";
+        const r = buyItems(); $("buySupplier").value = keep; return r;
+    })();
+    const counts = new Map();
+    for(const it of base) for(const x of it.sup.slice(0, 2)) counts.set(x.name, (counts.get(x.name) || 0) + 1);
+    const selected = $("buySupplier").value;
+    $("buySupplier").innerHTML = `<option value="">Sab supplier</option>` +
+        [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([n, c]) => `<option value="${esc(n)}" ${n === selected ? "selected" : ""}>${esc(n)} (${c})</option>`).join("");
+
+    const items = buyItems();
+    const open = items.filter(i => !i.ordered).length;
+    $("buyCount").textContent = `${items.length} products kam stock me · ${open} order baaki · ${items.length - open} order ho chuke`;
+
+    if(!items.length){
+        const total = products.filter(p => Number((summary.get(p.id) || {}).min_qty) > 0).length;
+        $("buyList").innerHTML = `<div class="card muted">${total ? "Koi product minimum se kam nahi (ya filter se bahar hai)." :
+            "Abhi kisi product ka Minimum quantity set nahi hai. Product kholkar 'Minimum quantity' bharo, jo minimum se kam hoga wahi yahan aayega."}</div>`;
+        return;
+    }
+
+    if($("buyGroup").value === "supplier"){
+        // Supplier-wise: har product apne PRIMARY (sabse sasta) supplier ke neeche
+        const groups = new Map();
+        for(const it of items){
+            const key = it.sup.length ? it.sup[0].name : "Supplier ka record nahi";
+            if(!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(it);
+        }
+        const keys = [...groups.keys()].sort((a, b) => (a === "Supplier ka record nahi") - (b === "Supplier ka record nahi") || groups.get(b).length - groups.get(a).length || a.localeCompare(b));
+        $("buyList").innerHTML = keys.map(k => `<h3 class="grp">${esc(k)} <span class="muted">(${groups.get(k).length} items)</span></h3>` + groups.get(k).map(buyCardHTML).join("")).join("");
+    }else{
+        $("buyList").innerHTML = items.map(buyCardHTML).join("");
+    }
+}
+
+/* ---------- Slow / Dead stock ---------- */
+function slowItems(){
+    const q = $("buySearch").value.trim(), tf = $("buyType").value, lvl = $("buyAge").value;
+    const per = new Map();
+    for(const b of stockRowsCache){
+        const qty = Number(b.stock_qty);
+        if(!(qty > 0) || !b.purchase_date) continue;
+        const e = per.get(b.product_id) || { qty: 0, value: 0, oldest: b.purchase_date, expired: 0 };
+        e.qty += qty;
+        e.value += qty * (Number(b.effective_rate) || 0);
+        if(b.purchase_date < e.oldest) e.oldest = b.purchase_date;
+        if(expiryStatus(b.expiry_date) === "expired") e.expired += qty;
+        per.set(b.product_id, e);
+    }
+    const out = [];
+    for(const p of products){
+        const e = per.get(p.id);
+        if(!e) continue;
+        const s = summary.get(p.id) || {};
+        if(!matchesSearch(p, q) || (tf && s.drug_type !== tf)) continue;
+        const age = daysSince(e.oldest + "T00:00:00");
+        const level = age >= BUY.DEAD_DAYS ? "dead" : age >= BUY.SLOW_DAYS ? "slow" : null;
+        if(!level || (lvl && lvl !== level)) continue;
+        out.push({ p, s, ...e, age, level });
+    }
+    out.sort((a, b) => b.value - a.value);
+    return out;
+}
+
+function renderSlowTab(){
+    const items = slowItems();
+    const sum = lv => items.filter(i => i.level === lv).reduce((t, i) => t + i.value, 0);
+    const nd = items.filter(i => i.level === "dead").length, ns = items.length - nd;
+    $("buyCount").innerHTML = `<b class="exp-bad">Dead: ${nd} products · ${inr(sum("dead"))}</b> &nbsp;|&nbsp; <b class="exp-soon">Slow: ${ns} products · ${inr(sum("slow"))}</b>`;
+    if(!items.length){
+        $("buyList").innerHTML = `<div class="card muted">Koi slow ya dead stock nahi mila (ya filter se bahar hai).</div>`;
+        return;
+    }
+    $("buyList").innerHTML = items.map(i => {
+        const typ = i.s.drug_type ? `<span class="chip ${esc(i.s.drug_type)}">${esc(typeLabel(i.s.drug_type))}</span>` : "";
+        return `<div class="card bo">
+            <div class="nm" data-open="${i.p.id}" style="cursor:pointer">${esc(i.p.name)}</div>
+            <div class="muted">${esc(i.p.company)} · ${esc(i.p.packing)} ${typ}</div>
+            <div>Stock <b>${i.qty}</b> · <b>${inr(i.value)}</b> atka · <span class="chip ${i.level === "dead" ? "bad" : "warn"}">${i.level === "dead" ? "Dead" : "Slow"} · ${Math.floor(i.age / 30)} mahine</span>
+                ${i.expired ? `<span class="chip bad">${i.expired} expire ho chuka</span>` : ""}</div>
+            <div class="muted">Sabse purani purchase: ${fmtShort(i.oldest)} ${i.oldest.slice(0, 4)}</div>
+        </div>`;
+    }).join("");
+}
+
+/* ---------- "Order ho gaya" tick ---------- */
+async function setOrdered(id, on){
+    if(denyIfStaff($("buyMsg"))) { renderBuy(); return; }
+    try{
+        const when = on ? new Date().toISOString() : null;
+        await api("product_private?on_conflict=product_id", {
+            method: "POST", prefer: "resolution=merge-duplicates",
+            body: { product_id: id, ordered_at: when, updated_at: new Date().toISOString() }
+        });
+        const s = summary.get(id) || { product_id: id };
+        s.ordered_at = when;
+        summary.set(id, s);
+        renderBuy();
+    }catch(e){
+        showMsg($("buyMsg"), e.message);
+        renderBuy();
+    }
+}
+
+/* ---------- Minimum quantity (product page se) ---------- */
+async function setMinQty(raw){
+    if(denyIfStaff($("detailMsg"))) return;
+    const t = String(raw).trim();
+    const v = t === "" ? null : Number(t);
+    if(v !== null && (!Number.isInteger(v) || v < 0)){
+        showMsg($("detailMsg"), "Minimum quantity poora number (0 ya zyada) hona chahiye");
+        const s0 = summary.get(current.id) || {};
+        $("minQty").value = s0.min_qty ?? "";
+        return;
+    }
+    try{
+        await api("product_private?on_conflict=product_id", {
+            method: "POST", prefer: "resolution=merge-duplicates",
+            body: { product_id: current.id, min_qty: v, updated_at: new Date().toISOString() }
+        });
+        const s = summary.get(current.id) || { product_id: current.id };
+        s.min_qty = v;
+        summary.set(current.id, s);
+        const st = sellable(current.id);
+        showMsg($("detailMsg"), v > 0
+            ? `Minimum quantity save ✔  (abhi bikne layak stock ${st}: ${st < v ? "minimum se kam, Buy order me aayega" : "theek hai"})`
+            : "Minimum quantity hata di ✔ (ye product Buy order me nahi aayega)", "ok");
+    }catch(e){ showMsg($("detailMsg"), e.message); }
+}
+
+
+/* =========================================================
    9. INIT
 ========================================================= */
 function showLogin(msg){
@@ -1837,6 +2183,7 @@ function showLogin(msg){
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
+    $("buyView").hidden = true;
     $("loginView").hidden = false;
     showMsg($("loginMsg"), msg || "");
 }
@@ -1908,10 +2255,29 @@ function setupEvents(){
     }
     $("productList").addEventListener("click", e => {
         const card = e.target.closest(".prod");
-        if(card) openProduct(Number(card.dataset.id));
+        if(card){ backTo = "list"; openProduct(Number(card.dataset.id)); }
     });
 
-    $("backBtn").addEventListener("click", showList);
+    $("backBtn").addEventListener("click", () => {
+        if(backTo === "buy"){          // Buy order se product kholi thi: wahin wapas
+            $("detailView").hidden = true;
+            $("buyView").hidden = false;
+            renderBuy();
+        }else showList();
+    });
+
+    // Buy order
+    $("buyOpenBtn").addEventListener("click", openBuyView);
+    $("buyBackBtn").addEventListener("click", showList);
+    $("tabBuy").addEventListener("click", () => setBuyTab("buy"));
+    $("tabSlow").addEventListener("click", () => setBuyTab("slow"));
+    $("buySearch").addEventListener("input", renderBuy);
+    ["buyType", "buySupplier", "buyGroup", "buyAge", "buyHideOrdered"].forEach(id => $(id).addEventListener("change", renderBuy));
+    $("buyList").addEventListener("change", e => { if(e.target.classList.contains("ord-tick")) setOrdered(Number(e.target.dataset.id), e.target.checked); });
+    $("buyList").addEventListener("click", e => {
+        const nm = e.target.closest("[data-open]");
+        if(nm){ backTo = "buy"; $("buyView").hidden = true; openProduct(Number(nm.dataset.open)); }
+    });
 
     // Marg import
     $("impOpenBtn").addEventListener("click", openImportView);
@@ -1931,7 +2297,7 @@ function setupEvents(){
     $("inv_total").addEventListener("input", () => { if(invRows.length) renderInvoice(); });
     $("invResult").addEventListener("click", e => {
         const row = e.target.closest(".inv-row");
-        if(row) openProduct(Number(row.dataset.pid));
+        if(row){ backTo = "list"; openProduct(Number(row.dataset.pid)); }
     });
 
     // Detail page ke saare buttons ek hi jagah se
@@ -1960,6 +2326,7 @@ function setupEvents(){
     $("detailBody").addEventListener("change", e => {
         if(e.target.id === "typeSel") setDrugType(e.target.value);
         if(e.target.id === "webToggle") setWebsiteVisible(e.target.checked);
+        if(e.target.id === "minQty") setMinQty(e.target.value);
         if(e.target.id === "imgInput"){ const f = [...e.target.files]; e.target.value = ""; uploadImages(f); }
     });
     // "Website details" card khula/band yaad rakho (save ke baad phir se na band ho)
