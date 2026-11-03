@@ -3348,6 +3348,25 @@
     "url": "/medicine/sumo-gel/"
   },
   {
+    "id": 188,
+    "name": "ACEMIZ-S TAB 10",
+    "company": "LUPIN",
+    "price": 253.0,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793680512/uhmkrzhoxeytk74okg9q.jpg",
+    "slug": "acemiz-s-tab-10-188",
+    "url": "/medicine/acemiz-s-tab-10-188/"
+  },
+  {
     "id": 189,
     "name": "THROMBOTAS OINT",
     "company": "INTAS",
