@@ -2265,6 +2265,25 @@
     "url": "/medicine/orogard-tab/"
   },
   {
+    "id": 125,
+    "name": "LOMO D TAB 10'S",
+    "company": "VINTOCHEM",
+    "price": 23.2,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793682458/c68vpxqprxkadpf2xxqe.webp",
+    "slug": "lomo-d-tab-10-s-125",
+    "url": "/medicine/lomo-d-tab-10-s-125/"
+  },
+  {
     "id": 126,
     "name": "AZIKEM 250 TAB",
     "company": "ALKEM",
