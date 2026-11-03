@@ -6075,11 +6075,11 @@
     "company": "HIMALAYA",
     "price": 65.0,
     "category": "CREAM_OINT",
-    "packing": null,
+    "packing": "30g",
     "saltContent": null,
     "uses": null,
     "bestseller": false,
-    "inStock": false,
+    "inStock": true,
     "discount": null,
     "scheme": null,
     "rx": false,
@@ -6627,6 +6627,29 @@
     "image": "https://deepakmedical.vercel.app/images/poshak_100_oil.jpg",
     "slug": "poshak-oil-100ml-397",
     "url": "/medicine/poshak-oil-100ml-397/"
+  },
+  {
+    "id": 398,
+    "name": "NEW ORTHO POWER TAB 40",
+    "company": null,
+    "price": 160.0,
+    "category": "TABLET_CAP",
+    "packing": null,
+    "saltContent": null,
+    "uses": null,
+    "bestseller": false,
+    "inStock": false,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793680936/kw69g7j3dxhk6yjykbo3.jpg",
+    "slug": "new-ortho-power-tab-40-398",
+    "images": [
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793680936/kw69g7j3dxhk6yjykbo3.jpg",
+      "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793680942/scvrspqunff241mz7jom.webp"
+    ],
+    "url": "/medicine/new-ortho-power-tab-40-398/"
   },
   {
     "id": 399,
