@@ -4363,6 +4363,25 @@
     "url": "/medicine/zenflox-oz-tab-10-s-250/"
   },
   {
+    "id": 251,
+    "name": "PARAVID DS SUSP 60ML",
+    "company": "ALBERT DAVID",
+    "price": 42.83,
+    "category": "LIQUID",
+    "packing": "60 ml",
+    "saltContent": "Paracetamol (DS suspension)",
+    "uses": "Relief of fever and mild-to-moderate pain such as headache, toothache and body ache.",
+    "bestseller": false,
+    "inStock": true,
+    "discount": null,
+    "scheme": null,
+    "rx": false,
+    "description": "",
+    "image": "https://res.cloudinary.com/ozt2hi1r/image/upload/f_auto,q_auto,w_900/v1793682387/gupxwhkbc8ihg6rtixsl.jpg",
+    "slug": "paravid-ds-susp-60ml-251",
+    "url": "/medicine/paravid-ds-susp-60ml-251/"
+  },
+  {
     "id": 253,
     "name": "MOXIYES D EYE DROP 10ML",
     "company": "MANKIND",
