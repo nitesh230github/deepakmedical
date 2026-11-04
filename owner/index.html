@@ -39,7 +39,13 @@ main{ max-width:900px; margin:0 auto; padding:12px; }
 #loginView{ max-width:380px; margin:50px auto; } #loginView h2{ margin-top:0; } #loginView .card > *{ margin-bottom:10px; }
 /* list */
 .prod{ cursor:pointer; } .prod:active{ background:#f0f7f3; }
-.prod .nm{ font-weight:600; } .prod .mrp{ float:right; font-weight:600; }
+.prod .nm{ font-weight:600; }
+/* Card ka right side: MRP, uske neeche Sell rate aur Stock (poochne par seedha bata sako) */
+.prod .rt{ float:right; text-align:right; margin-left:10px; line-height:1.35; }
+.prod .rt .mrp{ font-weight:700; font-size:15px; }
+.prod .rt .sell{ font-weight:700; color:var(--green); }
+.prod .rt .qty{ font-size:13px; } .prod .rt .qty.zero{ color:var(--red); font-weight:600; }
+.prod .rt .hint{ font-size:11px; color:var(--mute); }
 /* detail */
 .quote{ background:#e6f4ea; border-color:#b7dcc6; } .quote b{ font-size:17px; }
 .tbl-wrap{ overflow-x:auto; } table{ border-collapse:collapse; width:100%; font-size:13px; white-space:nowrap; }
@@ -598,8 +604,19 @@ function renderList(){
             est !== null ? `<span class="chip ${est === "expired" || est === "month" ? "bad" : est === "near" ? "warn" : ""}">exp ${fmtExpiry(s.nearest_expiry)}</span>` : "",
             p.in_stock === false ? `<span class="chip bad">out of stock</span>` : ""
         ].join("");
+        // Right side: MRP (jo customer ko batana hai), uske neeche Sell rate aur Stock
+        const qt = quoteMap.get(p.id);
+        const stockNow = sellable(p.id);
+        const mrpShow = qt && qt.mrp != null ? qt.mrp : p.price;
+        const rightSide = `<div class="rt">
+                <div class="mrp">MRP ${rs(mrpShow)}</div>
+                <div class="sell">Sell ${qt && qt.sell != null ? rs(qt.sell) : "-"}</div>
+                <div class="qty ${stockNow > 0 ? "" : "zero"}">${stockNow > 0 ? "Stock " + stockNow : "Stock nahi"}</div>
+                ${qt && qt.mrp != null && Number(qt.mrp) !== Number(p.price) ? `<div class="hint">website: ${rs(p.price)}</div>` : ""}
+                ${qt && qt.diff ? `<div class="hint">${qt.batches} batch, alag rate</div>` : ""}
+            </div>`;
         return `<div class="card prod" data-id="${p.id}">
-            <span class="mrp">${rs(p.price)}</span>
+            ${rightSide}
             <div class="nm">${esc(p.name)}</div>
             <div class="muted">${esc(p.company)} · ${esc(p.packing)}</div>
             <div>${chips}</div>
@@ -1631,12 +1648,32 @@ async function loadImportHistory(){
 
 /* List ke upar inventory ka summary (kul stock value, expiry, minus stock) */
 let stockRowsCache = [];
+let quoteMap = new Map();     // product_id -> { mrp, sell, batches, diff }  (list ke card me MRP / Sell dikhane ke liye)
 let expFlags = new Map();     // product_id -> { expired, month, near }  (sirf stock wali batches ke hisaab se)
 
 async function refreshStockSummary(){
     try{
-        stockRowsCache = await apiAll("product_batches?select=product_id,stock_qty,effective_rate,expiry_date,purchase_date&stock_qty=neq.0&order=id.asc");
+        stockRowsCache = await apiAll("product_batches?select=product_id,stock_qty,effective_rate,expiry_date,purchase_date,batch_mrp,sell_price&stock_qty=neq.0&order=id.asc");
     }catch(e){ stockRowsCache = []; }
+
+    // List ke card ke liye: har product ka "customer ko batane wala" MRP aur sell rate.
+    // Detail page ke Quote box jaisa hi: sabse pehle expire hone wali (stock wali, expire na hui) batch.
+    quoteMap = new Map();
+    const live = new Map();
+    for(const b of stockRowsCache){
+        const dl = daysLeft(b.expiry_date);
+        if(Number(b.stock_qty) > 0 && (dl === null || dl >= 0)){
+            if(!live.has(b.product_id)) live.set(b.product_id, []);
+            live.get(b.product_id).push(b);
+        }
+    }
+    for(const [pid, list] of live){
+        list.sort((x, y) => String(x.expiry_date || "9999").localeCompare(String(y.expiry_date || "9999")));
+        const f = list[0];
+        // Doosri batches ka MRP / sell price alag ho to chhota hint dikhane ke liye
+        const diff = list.some(b => Number(b.batch_mrp) !== Number(f.batch_mrp) || Number(b.sell_price) !== Number(f.sell_price));
+        quoteMap.set(pid, { mrp: f.batch_mrp, sell: f.sell_price, batches: list.length, diff });
+    }
 
     // Bikne layak stock: saari batches ka jod, expire ho chuki ko chhodkar, minus stock ko 0 maankar
     sellableMap = new Map();
