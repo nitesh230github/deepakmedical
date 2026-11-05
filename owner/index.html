@@ -1284,6 +1284,13 @@ function buildPlan(stockRows, purchaseLines, existing, productIds){
     }
 
     const existingMap = new Map(existing.map(b => [mKey(b.product_id, b.batch_no), b]));
+
+    // Nayi batch ka GST: us product ki pichli batch jaisa (aapne jo GST badla ho wahi rahe).
+    // Product ki koi batch (0% se zyada GST wali) pehle nahi thi to default (5%).
+    const lastGst = new Map();
+    for(const b of [...existing].sort((x, y) => x.id - y.id)){
+        if(Number(b.gst_pct) > 0) lastGst.set(b.product_id, b.gst_pct);      // 0 = "set nahi hua" maante hain
+    }
     const usedLines = new Set();
     const out = { newBatches: [], updates: [], zeroed: [], newProducts: [], before: [] };
     const lists = { negative: [], noExpiry: [], merged: [], noSupplier: [] };
@@ -1363,7 +1370,8 @@ function buildPlan(stockRows, purchaseLines, existing, productIds){
         }else{
             out.newBatches.push({
                 product_id: p.code, batch_no: p.batch, ...margFields,
-                old_mrp: null, sell_price: sellFromMarg, gst_pct: MARG.DEFAULT_GST
+                old_mrp: null, sell_price: sellFromMarg,
+                gst_pct: lastGst.has(p.code) ? lastGst.get(p.code) : MARG.DEFAULT_GST
             });
         }
 
@@ -1469,7 +1477,7 @@ async function checkImport(){
 
         const existing = await apiAll("product_batches?select=id,product_id,batch_no,stock_qty,quantity,purchase_rate," +
             "discount_pct,scheme_buy,scheme_free,batch_mrp,old_mrp,expiry_date,supplier,invoice_no,purchase_date," +
-            "rack_no,sell_price,source,import_id&order=id.asc");
+            "rack_no,sell_price,gst_pct,source,import_id&order=id.asc");
 
         impPlan = buildPlan(stockRows, purLines, existing, new Set(products.map(p => p.id)));
         impFileName = stockFile.name;
@@ -1512,7 +1520,7 @@ function renderImportPreview(){
                 ${mergedRows > 0 ? `${mergedRows} row dobara aayi (same batch), jod di gayi.<br>` : ""}
                 ${s.purchase_lines ? `Purchase file: ${s.purchase_matched_batches} batch ki bill quantity mili, ${s.purchase_unmatched_lines} lines (bik chuki batches) stock report me nahi hain.<br>` : `Purchase file nahi di: bill quantity = abhi ka stock rakhi jayegi.<br>`}
                 ${s.manual_untouched ? `${s.manual_untouched} haath se bhari batches report me nahi hain, unko chhua nahi jayega.<br>` : ""}
-                GST ${MARG.DEFAULT_GST}% sirf nayi batch par lagega. Purani batch ka GST, sell price aur wholesale rate nahi badlega.
+                Nayi batch me GST us product ki pichli batch jaisa lagega (pehli baar ${MARG.DEFAULT_GST}%). Purani batch ka GST, sell price aur wholesale rate nahi badlega.
             </div>
             ${listHTML("Minus stock wali batches", l.negative.map(n => `${n.name} · ${n.batch} · ${n.stock}`))}
             ${listHTML("Bina expiry wali batches", l.noExpiry)}
