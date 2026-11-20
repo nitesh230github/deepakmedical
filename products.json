@@ -3338,7 +3338,7 @@
   },
   {
     "id": 182,
-    "name": "VITCOFOL ORAL SUSPEN",
+    "name": "VITCOFOL ORAL Suspension",
     "company": "FDC LTD",
     "price": 167.86,
     "category": "LIQUID",
@@ -3349,7 +3349,7 @@
     "inStock": true,
     "discount": null,
     "scheme": null,
-    "rx": true,
+    "rx": false,
     "description": "",
     "image": "https://deepakmedical.vercel.app/images/vitcofol_oral_suspen.jpg",
     "slug": "vitcofol-oral-suspen",
