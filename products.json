@@ -12,7 +12,7 @@
     "inStock": true,
     "discount": null,
     "scheme": null,
-    "rx": true,
+    "rx": false,
     "description": "",
     "image": "https://deepakmedical.vercel.app/images/nimucet_gold_tab.jpg",
     "slug": "nimucet-gold-tab",
