@@ -16,9 +16,9 @@ on:
  # workflow_dispatch:            # Actions tab se manual + api/rebuild.js se
  # repository_dispatch:
  #   types: [products-updated]
-#  schedule:
- #   - cron:   "0 0 * * *"    # backup: har 15 minute (  "*/15 * * * *" )(kuch badla na ho to commit nahi hota)
-
+  schedule:
+    - cron:   "0 0 * * 0"    # backup: har 15 minute (  "*/15 * * * *" )(kuch badla na ho to commit nahi hota)
+                                                       # *: MIN(0-59), *: HOUR(0-23), *: Days of onth(1-31), *: Month(1-12), *: Days of week(0-6)
 permissions:
   contents: write               # banaye hue pages repo me save karne ke liye
 
