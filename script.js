@@ -305,13 +305,16 @@ function setActiveCategoryButton(category){
 /* Search box aur category ke hisaab se products ki filtered list */
 function computeFilteredProducts(){
 
-    const rawSearch = document.getElementById("search").value;
+    const rawSearch = document.getElementById("search").value.trim();
 
     const category = document.getElementById("categoryFilter").value;
 
-    return displayOrder.filter(product =>
-        (category === "ALL" || product.category === category) &&
-        matchesSearch(product, rawSearch)
+    const base = rawSearch
+        ? SearchEngine.search(rawSearch).results
+        : displayOrder;
+
+    return base.filter(product =>
+        category === "ALL" || product.category === category
     );
 
 }
@@ -1577,7 +1580,10 @@ function initProducts(data){
     input: document.getElementById("search"),
     products: products,
     onSubmit: () => {
-        // search.js ne query set kar di; list computeFilteredProducts() se banegi
+        filterProducts();
+    },
+    onSelect: (p) => {
+        document.getElementById("search").value = p.name;
         filterProducts();
     }
 });
