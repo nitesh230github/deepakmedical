@@ -239,6 +239,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
      6. LIST VIEW     - search, filter, product list
      7. DETAIL VIEW   - ek product ke batches + form
      8. ACTIONS       - batch save/delete, type set, website MRP update, message copy
+     8a. CATEGORY     - category_master se Main Category / Subcategory dropdown
      8b. INVOICE MATCH - invoice no. se saari batches jodkar bill total se match
      8c. MARG PARSE+PLAN - Marg report padhna, database se milakar plan banana
      8d. MARG IMPORT   - import screen, save, undo, inventory summary
@@ -500,7 +501,7 @@ const SUMMARY_SELECT = "owner_product_summary?select=product_id,drug_type,batch_
 
 async function loadData(){
     const [prods, sums] = await Promise.all([
-        apiAll("products?select=id,name,company,price,packing,salt_content,in_stock,show_on_website,marg_name&order=name.asc"),
+        apiAll("products?select=id,name,company,price,packing,salt_content,category,subcategory,in_stock,show_on_website,marg_name&order=name.asc"),
         apiAll(SUMMARY_SELECT)
     ]);
     products = prods;
@@ -595,6 +596,7 @@ function renderList(){
         const s = summary.get(p.id) || {};
         const est = expiryStatus(s.nearest_expiry);
         const chips = [
+            p.category ? `<span class="chip">${esc(p.category)}${p.subcategory ? " › " + esc(p.subcategory) : ""}</span>` : `<span class="chip warn">category nahi</span>`,
             s.drug_type ? `<span class="chip ${esc(s.drug_type)}">${esc(typeLabel(s.drug_type))}</span>` : "",
             s.batch_count > 0 ? `<span class="chip">${s.batch_count} batch · qty ${s.total_qty}</span>` : `<span class="chip">stock nahi</span>`,
             s.has_negative ? `<span class="chip bad">minus stock</span>` : "",
@@ -707,6 +709,7 @@ function renderDetail(){
             <div style="font-weight:700;font-size:17px">${esc(p.name)}</div>
             <div class="muted">${esc(p.company)} · ${esc(p.packing)}</div>
             <div class="muted">Salt: ${esc(p.salt_content)}</div>
+            <div class="muted">Category: ${p.category ? esc(p.category) + (p.subcategory ? " › " + esc(p.subcategory) : "") : "abhi set nahi"}</div>
             <div class="row" style="margin-top:10px">
                 <div><label>Website par MRP (customer ko ye dikhta hai)</label><div style="font-weight:700">${rs(p.price)}</div></div>
                 <div><label>Type</label><select id="typeSel" ${isAdmin() ? "" : "disabled"}>${typeOpts}</select></div>
@@ -761,6 +764,10 @@ function renderDetail(){
 
     // Owner: edit form.  Staff: sirf padhne wala "More details" box.
     $("detailBody").innerHTML = quoteHTML + infoHTML + websiteCardHTML() + tableHTML + (isAdmin() ? batchFormHTML() : `<div id="batchDetailBox"></div>`);
+
+    // Website card ke Category / Subcategory dropdown ab DOM me hain, ab bharo
+    bindCategorySelects("w_category", "w_subcategory", p.category, p.subcategory);
+
     if(isAdmin()){
         fillForm(batches.find(b => b.id === editingId) || null);
         updateCalc();
@@ -1044,6 +1051,66 @@ async function copyQuoteMessage(){
 
 
 /* =========================================================
+   8a. CATEGORY (Main Category -> Subcategory)
+   ---------------------------------------------------------
+   Master list Supabase ki category_master table se aati hai (ek baar, phir cache).
+   Products me category + subcategory dono text me save hote hain, aur
+   database ka foreign key galat spelling ko rokta hai.
+   Master load na ho to dropdown khaali rehta hai aur category save hone se nahi chhedi jaati.
+========================================================= */
+let catGroups = [];        // [{ main: "Tablets & Capsules", subs: ["Tablets", ...] }, ...]
+
+async function loadCategoryMaster(){
+    if(catGroups.length) return catGroups;
+    const res = await fetch(
+        `${CFG.URL}/rest/v1/category_master?select=main_category,subcategory,main_sort,sub_sort` +
+        `&is_active=eq.true&order=main_sort.asc,sub_sort.asc`,
+        { headers: { apikey: CFG.KEY } }
+    );
+    if(!res.ok) throw new Error("Category load nahi hui: HTTP " + res.status);
+    const rows = await res.json();
+    const groups = [];
+    rows.forEach(r => {
+        let g = groups.find(x => x.main === r.main_category);
+        if(!g){ g = { main: r.main_category, subs: [] }; groups.push(g); }
+        g.subs.push(r.subcategory);
+    });
+    catGroups = groups;
+    return groups;
+}
+
+/* select me options bharna (selected value list me ho tabhi chune) */
+function fillSelect(sel, items, selected, placeholder){
+    sel.innerHTML = "";
+    sel.add(new Option(placeholder, ""));
+    items.forEach(v => sel.add(new Option(v, v)));
+    sel.value = items.includes(selected) ? selected : "";
+}
+
+/* Main + Subcategory dropdown ko jodna: main badle to subcategory khaali ho jaye */
+function bindCategorySelects(mainId, subId, mainVal, subVal){
+    const mainSel = $(mainId), subSel = $(subId);
+    if(!mainSel || !subSel) return;
+    const ph = "-- Chuniye --";
+    const refreshSub = (main, selSub) => {
+        const g = catGroups.find(x => x.main === main);
+        fillSelect(subSel, g ? g.subs : [], selSub, ph);
+    };
+    fillSelect(mainSel, catGroups.map(g => g.main), mainVal || "", ph);
+    refreshSub(mainSel.value, subVal || "");
+    mainSel.onchange = () => refreshSub(mainSel.value, "");
+}
+
+/* Dropdown se value nikalna, aur adhoora chunav pakadna */
+function readCategory(mainId, subId){
+    const c = $(mainId).value, s = $(subId).value;
+    if(!c && !s) return { category: null, subcategory: null };
+    if(!c || !s) throw new Error("Main category aur subcategory dono chuniye");
+    return { category: c, subcategory: s };
+}
+
+
+/* =========================================================
    8b. INVOICE MATCH
    Ek invoice no. ki saari batches (alag-alag products ki) ek jagah jodkar
    bill ke total se match karta hai. Round-off (Rs 1 tak) theek maana jaata hai.
@@ -1179,16 +1246,6 @@ function parsePurchaseDate(v){
 function margSlug(name, code){
     const s = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     return (s || "product") + "-" + code;
-}
-
-/* Naam se category (website ki categories) */
-function margCategory(name){
-    const n = String(name).toUpperCase();
-    if(/\bDROPS?\b/.test(n)) return "DROP";
-    if(/\b(CREAM|OINT|OINTMENT|GEL|LOTION)\b/.test(n)) return "CREAM_OINT";
-    if(/\b(SYP|SYRUP|SUSP|SUSPENSION|LIQUID|SOLUTION)\b/.test(n)) return "LIQUID";
-    if(/\b(TAB|TABS|TABLET|CAP|CAPS|CAPSULE)\b/.test(n)) return "TABLET_CAP";
-    return "OTHERS";
 }
 
 const mKey = (code, batch) => `${code}|${String(batch).toUpperCase()}`;
@@ -1375,11 +1432,12 @@ function buildPlan(stockRows, purchaseLines, existing, productIds){
             });
         }
 
-        // ---- 5) Naya product (website me nahi) ----
+        // ---- 5) Naya product (website me nahi). Category khaali chhodo: Marg ka naam se
+        //         category guess nahi karte, owner website page par khud chunega. ----
         if(!productIds.has(p.code) && !newProductMap.has(p.code)){
             newProductMap.set(p.code, {
                 id: p.code, name: p.name, company: p.company || null,
-                price: p.mrp || 0, category: margCategory(p.name),
+                price: p.mrp || 0, category: null, subcategory: null,
                 bestseller: false, in_stock: stock > 0, rx: false, description: "", images: [],
                 slug: margSlug(p.name, p.code), show_on_website: false, marg_name: p.name
             });
@@ -1513,7 +1571,7 @@ function renderImportPreview(){
                 <div class="card" style="margin:0"><div class="muted">Nayi batch</div><b>${s.new_batches}</b></div>
                 <div class="card" style="margin:0"><div class="muted">Update hogi</div><b>${s.updated_batches}</b></div>
                 <div class="card" style="margin:0"><div class="muted">Stock zero hoga</div><b>${s.zeroed_batches}</b></div>
-                <div class="card" style="margin:0"><div class="muted">Naye products</div><b>${s.new_products}</b><div class="muted">website par chhupe rahenge</div></div>
+                <div class="card" style="margin:0"><div class="muted">Naye products</div><b>${s.new_products}</b><div class="muted">website par chhupe rahenge, category owner chunega</div></div>
             </div>
             ${warn.map(w => `<div class="msg err">${esc(w)}</div>`).join("")}
             <div class="muted" style="margin-top:8px">
@@ -1733,7 +1791,7 @@ function renderStockSummary(){
 
 /* =========================================================
    8e. WEBSITE DETAILS + IMAGES + PAGES UPDATE
-   - Website par dikhne wali jaankari (naam, MRP, packing, salt, uses, description...) yahin se badlo
+   - Website par dikhne wali jaankari (naam, MRP, packing, salt, uses, description, category...) yahin se badlo
    - Images Cloudinary par upload hoti hain, link database me save hota hai (GitHub me kuch nahi jaata)
    - Badlaav ke baad /medicine/ pages dobara banane ke liye "rebuild" chalta hai
 ========================================================= */
@@ -1742,8 +1800,6 @@ let webOpen = false;           // "Website details" card khula hai ya nahi
 function websiteCardHTML(){
     const p = current, dis = isAdmin() ? "" : "disabled";
     const imgs = Array.isArray(p.images) ? p.images : [];
-    const cats = [["TABLET_CAP","Tablets & Capsules"],["LIQUID","Syrups & Liquids"],["CREAM_OINT","Creams & Ointments"],["DROP","Drops"],["OTHERS","Others"]];
-    const catOpts = cats.map(([v, l]) => `<option value="${v}" ${p.category === v ? "selected" : ""}>${l}</option>`).join("");
     const status = (p.show_on_website === false ? "website par nahi" : "website par dikh raha") + " · " + imgs.length + " image";
     return `
         <details class="card" id="webCard" ${webOpen ? "open" : ""}>
@@ -1752,7 +1808,8 @@ function websiteCardHTML(){
                 <div><label>Naam (website par)</label><input id="w_name" value="${esc(p.name)}" ${dis}></div>
                 <div><label>Company</label><input id="w_company" value="${esc(p.company)}" ${dis}></div>
                 <div><label>Packing</label><input id="w_packing" value="${esc(p.packing)}" ${dis}></div>
-                <div><label>Category</label><select id="w_category" ${dis}>${catOpts}</select></div>
+                <div><label>Main Category</label><select id="w_category" ${dis}></select></div>
+                <div><label>Subcategory</label><select id="w_subcategory" ${dis}></select></div>
                 <div><label>Website MRP (₹)</label><input id="w_price" type="number" step="0.01" inputmode="decimal" value="${esc(p.price)}" ${dis}></div>
             </div>
             <div style="margin-top:8px"><label>Salt composition</label><input id="w_salt" value="${esc(p.salt_content)}" ${dis}></div>
@@ -1795,11 +1852,23 @@ async function saveWebsite(){
     if(!name){ showMsg($("detailMsg"), "Naam zaroori hai"); return; }
     if(price === null || price < 0){ showMsg($("detailMsg"), "MRP sahi daalo"); return; }
 
+    // Category: master list load hui ho tabhi chhedo (warna purani category khaali ho jaayegi)
+    let catPart = {};
+    if(catGroups.length){
+        try{
+            const c = readCategory("w_category", "w_subcategory");
+            catPart = { category: c.category, subcategory: c.subcategory };
+        }catch(e){
+            showMsg($("detailMsg"), e.message);
+            return;
+        }
+    }
+
     const body = {
         name,
         company: $("w_company").value.trim() || null,
         packing: $("w_packing").value.trim() || null,
-        category: $("w_category").value,
+        ...catPart,
         price,
         salt_content: $("w_salt").value.trim() || null,
         uses: $("w_uses").value.trim() || null,
@@ -1812,7 +1881,11 @@ async function saveWebsite(){
     $("webSaveBtn").disabled = true;
     try{
         await api(`products?id=eq.${current.id}`, { method: "PATCH", body });
-        Object.assign(current, body);                  // list me bhi naya naam/MRP dikhe
+        Object.assign(current, body);                  // list me bhi naya naam/MRP/category dikhe
+        // list ke products array me bhi naya category ho (list card ke chip ke liye)
+        const lp = products.find(x => x.id === current.id);
+        if(lp) Object.assign(lp, { name: body.name, company: body.company, packing: body.packing, price: body.price,
+                                   category: body.category, subcategory: body.subcategory, salt_content: body.salt_content });
         renderDetail();
         showMsg($("detailMsg"), "Website details save ho gayi ✔", "ok");
         requestRebuild();
@@ -2255,6 +2328,9 @@ async function startApp(){
         }
         applyRoleUI();
         await loadData();
+        // Category master ek baar load (product page ke dropdown isi se bharte hain)
+        try{ await loadCategoryMaster(); }
+        catch(e){ showMsg($("listMsg"), "Categories load nahi hui: " + e.message + " (page refresh karo)"); }
         visibleCount = CFG.LIST_LIMIT;
         document.querySelector('#filter option[value="soon"]').textContent = "Near expiry: " + nearRangeLabel();
         document.querySelector('#filter option[value="month"]').textContent = "Isi mahine expire: " + monthLabel(nowMonthIdx());
@@ -2284,7 +2360,7 @@ function setupEvents(){
     });
     $("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
 
-    $("logoutBtn").addEventListener("click", () => { clearSession(); role = null; products = []; summary = new Map(); showLogin(); });
+    $("logoutBtn").addEventListener("click", () => { clearSession(); role = null; products = []; summary = new Map(); catGroups = []; showLogin(); });
 
     $("search").addEventListener("input", onFilterChange);
     $("filter").addEventListener("change", onFilterChange);
@@ -2349,7 +2425,7 @@ function setupEvents(){
     $("detailBody").addEventListener("click", e => {
         if(e.target.id === "saveBatchBtn") return saveBatch();
         if(e.target.id === "copyMsgBtn") return copyQuoteMessage();
-        if(e.target.id === "cancelEditBtn"){ editingId = null; return fillForm(null), updateCalc(); }
+        if(e.target.id === "cancelEditBtn"){ editingId = null; fillForm(null); updateCalc(); return; }
         if(e.target.id === "webSaveBtn") return saveWebsite();
         if(e.target.id === "rebuildBtn") return requestRebuild(true);
         const im = e.target.closest("[data-img]");
