@@ -32,9 +32,10 @@ const SUPABASE_CONFIG = {
     TABLE: "products",
 
     // Sirf wahi columns jo website ko chahiye (kam data = tez site + kam bandwidth).
-    // description/created_at ki zarurat nahi hoti, created_at sirf "naya product" pehchanne ke liye hai.
-    COLUMNS: "id,name,company,price,category,packing,salt_content,uses," +
-             "bestseller,in_stock,discount,scheme,rx,images,slug,created_at",
+    // description/created_at ki zarurat nahi hoti, created_at sirf "naya product" pehchanne ke liye hai
+    // COLUMNS me subcategory add karein
+    COLUMNS: "id,name,company,price,category,subcategory,packing,salt_content,uses," +
+         "bestseller,in_stock,discount,scheme,rx,images,slug,created_at",
 
     // Supabase ek baar me max 1000 rows deta hai, isliye 1000-1000 ke batch me mangte hain
     BATCH_SIZE: 1000,
@@ -109,6 +110,7 @@ function mapRowToProduct(row, builtSlugs){
         company:     row.company,
         price:       Number(row.price),
         category:    row.category,
+        subcategory: row.subcategory,
         packing:     row.packing,
         saltContent: row.salt_content,
         uses:        row.uses,
