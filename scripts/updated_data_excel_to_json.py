@@ -3,6 +3,8 @@ products.xlsx  ->  products.json   (GitHub Action 'excel-to-json.yml' isko chala
 Local test:  python scripts/updated_data_excel_to_json.py
 
 Naye columns (Excel me kahin bhi, header ka naam 'Description' / 'Rx' kuch bhi case me chalega):
+  Category    : Main category (master list ke exact naam se)
+  Subcategory : Subcategory (master list ke exact naam se)
   Description : product ka apna likha description (khali ho to website auto template banati hai)
   Rx          : khali ya Yes = prescription medicine (default). No / OTC / FALSE = Rx nahi.
 """
@@ -19,8 +21,8 @@ IMAGE_FOLDER = "images"
 CHECK_IMAGES = True
 # ======================
 
-NULLABLE_FIELDS = ["discount", "scheme"]
 TEXT_FIELDS = ["name", "company", "category", "subcategory", "packing", "saltContent", "uses"]
+NULLABLE_FIELDS = ["discount", "scheme"]
 ORDER = ["id", "name", "company", "price", "category", "subcategory", "packing", "saltContent",
          "uses", "bestseller", "inStock", "discount", "scheme", "rx", "description"]
 
