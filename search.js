@@ -454,21 +454,16 @@ const SearchEngine = (() => {
         if(opts.liveFilter && opts.onSubmit) opts.onSubmit(q, r.results);
     }
 
-    function renderBox(total){
+        function renderBox(total){
         const { products, salts, companies, corrected, q } = shown;
         let html = "";
 
+        // 1. Typo wala suggestion (sabse upar, sirf jab zaroori ho)
         if(corrected && corrected.toLowerCase() !== q.toLowerCase()){
             html += `<div class="sx-hint">Kya aap ye dhoondh rahe the: <a data-fix="${esc(corrected)}">${esc(corrected)}</a>?</div>`;
         }
-        if(salts.length){
-            html += `<div class="sx-grp">Salt / composition</div>` + salts.map(s =>
-                `<div class="sx-item" data-kind="salt" data-val="${esc(s)}"><span>${hl(s, q)}</span><span class="sx-sub">salt</span></div>`).join("");
-        }
-        if(companies.length){
-            html += `<div class="sx-grp">Company</div>` + companies.map(c =>
-                `<div class="sx-item" data-kind="company" data-val="${esc(c)}"><span>${hl(c, q)}</span><span class="sx-sub">company</span></div>`).join("");
-        }
+
+        // 2. Products sabse pehle
         if(products.length){
             html += `<div class="sx-grp">Products${total > products.length ? " (" + total + " mile)" : ""}</div>` + products.map((p, i) =>
                 `<div class="sx-item sx-prod" data-kind="prod" data-i="${i}">
@@ -477,6 +472,19 @@ const SearchEngine = (() => {
                     <span class="sx-price">${p.price != null ? "₹" + esc(p.price) : ""}</span>
                 </div>`).join("");
         }
+
+        // 3. Salt uske baad
+        if(salts.length){
+            html += `<div class="sx-grp">Salt / composition</div>` + salts.map(s =>
+                `<div class="sx-item" data-kind="salt" data-val="${esc(s)}"><span class="sx-name">${hl(s, q)}</span><span class="sx-sub">salt</span></div>`).join("");
+        }
+
+        // 4. Company sabse last
+        if(companies.length){
+            html += `<div class="sx-grp">Company</div>` + companies.map(c =>
+                `<div class="sx-item" data-kind="company" data-val="${esc(c)}"><span class="sx-name">${hl(c, q)}</span><span class="sx-sub">company</span></div>`).join("");
+        }
+
         if(!html){
             html = `<div class="sx-empty">"${esc(q)}" ke liye kuch nahi mila. Spelling check karein, ya salt ka naam likhkar dekhein.</div>`;
         }
