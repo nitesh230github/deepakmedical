@@ -1274,6 +1274,17 @@ function getCartTotals(){
 
 }
 
+/* Bottom nav ka cart button: upar 🛒 icon, neeche "Cart (n)" text */
+function setCartButton(totalItems){
+
+    const cartButton = document.getElementById("cartButton");
+
+    if(!cartButton) return;
+
+    cartButton.innerHTML = `<span class="bn-ico">🛒</span><span class="bn-label">Cart (${totalItems})</span>`;
+
+}
+
 /* Cart page ke upar wala count, total aur header ka Cart button update (poora cart dobara banaye bina) */
 function updateCartSummary(){
 
@@ -1285,7 +1296,7 @@ function updateCartSummary(){
     if(countEl) countEl.textContent = `(${cart.length} products, ${totalItems} qty)`;
     if(totalEl) totalEl.textContent = `Total ₹${total.toFixed(2)}`;
 
-    document.getElementById("cartButton").innerHTML = `🛒 Cart (${totalItems})`;
+    setCartButton(totalItems);
 
 }
 
@@ -1332,7 +1343,7 @@ function showCart(){
 
         cartArea.innerHTML = "";
 
-        cartButton.innerHTML = "🛒 Cart (0)";
+        setCartButton(0);
 
         closeCart();    // cart page par the to products par wapas (warna kuch nahi hota)
 
@@ -1432,7 +1443,7 @@ function showCart(){
     document.getElementById("customerMobile").value  = typed.mobile;
     document.getElementById("customerAddress").value = typed.address;
 
-    cartButton.innerHTML = `🛒 Cart (${totalItems})`;
+    setCartButton(totalItems);
 
 }
 

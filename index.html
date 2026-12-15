@@ -135,9 +135,10 @@
             <!-- search.js isko id="search" se pakadta hai -->
             <input type="text" id="search" class="search-box" placeholder="🔍 Search Medicines..." aria-label="Search Medicines">
 
-            <a href="#contact" class="contact-btn" aria-label="Contact Us">
+            <!-- Call button (green): click par phone dialer khulta hai -->
+            <a href="tel:+917804008789" class="contact-btn" aria-label="Order on Call">
                 <span class="contact-icon">📞</span>
-                <span class="contact-text">Contact Us</span>
+                <span class="contact-text">Order on Call</span>
             </a>
         </div>
 
@@ -311,13 +312,22 @@
 <nav class="bottom-nav" aria-label="Main">
     <a href="#" class="bn-item is-active" data-route="products">
         <span class="bn-ico">🏠</span>
-        <span>Home</span>
+        <span class="bn-label">Home</span>
     </a>
     <a href="#recent" class="bn-item" data-route="recent">
         <span class="bn-ico">🕘</span>
-        <span>Recently Viewed</span>
+        <span class="bn-label">Recently Viewed</span>
     </a>
-    <div id="cartButton" class="bn-item" data-route="cart" role="button" tabindex="0">🛒 Cart (0)</div>
+    <!-- Cart: script.js setCartButton() se icon + "Cart (n)" bharta hai -->
+    <div id="cartButton" class="bn-item" data-route="cart" role="button" tabindex="0">
+        <span class="bn-ico">🛒</span>
+        <span class="bn-label">Cart (0)</span>
+    </div>
+    <!-- WhatsApp: ek click par seedha WhatsApp chat -->
+    <a href="https://wa.me/917804008789" target="_blank" rel="noopener noreferrer" class="bn-item bn-whatsapp">
+        <span class="bn-ico">💬</span>
+        <span class="bn-label">Order on WhatsApp</span>
+    </a>
 </nav>
 
 
