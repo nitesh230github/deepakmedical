@@ -19,9 +19,9 @@ IMAGE_FOLDER = "images"
 CHECK_IMAGES = True
 # ======================
 
-TEXT_FIELDS = ["name", "company", "category", "packing", "saltContent", "uses"]
 NULLABLE_FIELDS = ["discount", "scheme"]
-ORDER = ["id", "name", "company", "price", "category", "packing", "saltContent",
+TEXT_FIELDS = ["name", "company", "category", "subcategory", "packing", "saltContent", "uses"]
+ORDER = ["id", "name", "company", "price", "category", "subcategory", "packing", "saltContent",
          "uses", "bestseller", "inStock", "discount", "scheme", "rx", "description"]
 
 # Header ka naam capital/small kisi bhi tarah likha ho, sahi naam pakad lo
