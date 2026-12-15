@@ -322,14 +322,12 @@ function filterProducts(){
 
     currentProducts = computeFilteredProducts();
 
-    // Naya search / category: phir se pehle 24 products se shuru
     visibleCount = firstPageSize();
     loadToken++;
     isLoadingMore = false;
 
     renderProductList();
 
-    // Neeche scroll kiya hua tha to list ke upar le jao
     if(window.scrollY > 0){
         window.scrollTo({ top: 0 });
     }
@@ -337,7 +335,6 @@ function filterProducts(){
     setActiveCategoryButton(category);
 
 }
-
 /* Category button click par (dropdown ko bhi sync rakhta hai) */
 function selectCategory(category){
 
@@ -1575,6 +1572,16 @@ function initProducts(data){
 
     }
 
+        // Smart search (typo, synonym, autocomplete) - search.js
+    SearchEngine.init({
+    input: document.getElementById("search"),
+    products: products,
+    onSubmit: () => {
+        // search.js ne query set kar di; list computeFilteredProducts() se banegi
+        filterProducts();
+    }
+});
+
     renderProductList();
 
     showCart();
@@ -1587,8 +1594,9 @@ function initProducts(data){
 function setupEventListeners(){
 
     // Search: "input" event (keyup nahi), taaki paste / mobile keyboard bhi pakde jaaye
-    document.getElementById("search")
-        .addEventListener("input", debounce(filterProducts, CONFIG.SEARCH_DELAY_MS));
+      // Purana search (ab SearchEngine ye kaam karta hai, search.js dekhein)
+    // document.getElementById("search")
+    //     .addEventListener("input", debounce(filterProducts, CONFIG.SEARCH_DELAY_MS));
 
     // Dropdown category
     document.getElementById("categoryFilter")
