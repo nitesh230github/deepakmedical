@@ -1274,14 +1274,17 @@ function getCartTotals(){
 
 }
 
-/* Bottom nav ka cart button: upar 🛒 icon, neeche "Cart (n)" text */
+/* Bottom nav ka cart button: upar 🛒 icon (count badge ke saath), neeche "Cart" text */
 function setCartButton(totalItems){
 
     const cartButton = document.getElementById("cartButton");
 
     if(!cartButton) return;
 
-    cartButton.innerHTML = `<span class="bn-ico">🛒</span><span class="bn-label">Cart (${totalItems})</span>`;
+    // Count 0 ho to badge nahi dikhta (kuch bhi nahi). 0 se zyada ho to icon ke upar number.
+    const badge = totalItems > 0 ? `<b class="cart-badge">${totalItems}</b>` : "";
+
+    cartButton.innerHTML = `<span class="bn-ico">🛒${badge}</span><span class="bn-label">Cart</span>`;
 
 }
 
@@ -2061,6 +2064,17 @@ function setupEventListeners(){
 
         if(overlay){
             closeImageZoom(overlay);
+        }
+
+    });
+
+    // Bottom nav "Order on WhatsApp": cart me item hon to cart page kholo (order wahin se hoga),
+    // cart khaali ho to seedha WhatsApp chat
+    document.getElementById("navWhatsapp").addEventListener("click", event => {
+
+        if(cart.length > 0){
+            event.preventDefault();
+            openCart();
         }
 
     });

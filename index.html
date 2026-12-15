@@ -318,16 +318,17 @@
         <span class="bn-ico">🕘</span>
         <span class="bn-label">Recently Viewed</span>
     </a>
-    <!-- Cart: script.js setCartButton() se icon + "Cart (n)" bharta hai -->
-    <div id="cartButton" class="bn-item" data-route="cart" role="button" tabindex="0">
-        <span class="bn-ico">🛒</span>
-        <span class="bn-label">Cart (0)</span>
-    </div>
-    <!-- WhatsApp: ek click par seedha WhatsApp chat -->
-    <a href="https://wa.me/917804008789" target="_blank" rel="noopener noreferrer" class="bn-item bn-whatsapp">
+    <!-- WhatsApp: cart me item ho to cart page khulta hai (wahan se order), warna seedha WhatsApp chat.
+         Click ka kaam script.js (navWhatsapp) karta hai. -->
+    <a href="https://wa.me/917804008789" id="navWhatsapp" target="_blank" rel="noopener noreferrer" class="bn-item bn-whatsapp">
         <span class="bn-ico">💬</span>
         <span class="bn-label">Order on WhatsApp</span>
     </a>
+    <!-- Cart: script.js setCartButton() icon ke upar count badge dikhata hai (0 par kuch nahi) -->
+    <div id="cartButton" class="bn-item" data-route="cart" role="button" tabindex="0">
+        <span class="bn-ico">🛒</span>
+        <span class="bn-label">Cart</span>
+    </div>
 </nav>
 
 

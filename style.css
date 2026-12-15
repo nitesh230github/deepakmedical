@@ -2661,6 +2661,35 @@ body{
     grid-template-columns:repeat(4, 1fr);
 }
 
+/* Cart count badge: icon ke upar, sirf jab count 0 se zyada ho */
+.bn-item .bn-ico{
+    position:relative;
+}
+
+.cart-badge{
+
+    position:absolute;
+    top:-6px;
+    right:-12px;
+
+    min-width:18px;
+    height:18px;
+    padding:0 5px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    border-radius:999px;
+    background:var(--color-danger);
+    color:#fff;
+
+    font-size:10px;
+    font-weight:700;
+    line-height:1;
+
+}
+
 /* WhatsApp item: green icon ki gol circle */
 .bn-whatsapp{
     color:#128c4a;
