@@ -11,6 +11,7 @@
      7. IMAGE ZOOM VIEWER
      8. FOOTER
      9. MOBILE  (768px tak)  - saare mobile rules sirf yahin
+    11. HOMEPAGE          - hero slider, categories, brands, bottom nav, brands/recent pages
     10. DESKTOP (769px se)   - sirf desktop ke extra rules
 
    RULE: Ek cheez ka CSS ek hi jagah. Pehle same selector kai jagah
@@ -221,28 +222,7 @@ header{
 }
 
 
-/* ---------- Cart button (header me) ---------- */
-
-#cartButton{
-
-    background:var(--color-primary);
-    color:#fff;
-
-    padding:12px 22px;
-
-    border-radius:30px;
-
-    cursor:pointer;
-
-    font-size:15px;
-    font-weight:600;
-
-    transition:.30s;
-
-    user-select:none;
-
-}
-
+/* Cart button ab neeche bottom nav me hai (CSS section 11 dekho) */
 
 /* ---------- Radio icon (animated) ---------- */
 
@@ -1002,8 +982,7 @@ body.cart-view #products,
 body.cart-view #loadMore,
 body.cart-view .header-bottom,
 body.cart-view .search-box,
-body.cart-view .contact-btn,
-body.cart-view #cartButton{
+body.cart-view .contact-btn{
     display:none;
 }
 
@@ -1711,32 +1690,7 @@ body.cart-view #cartButton{
     }
 
 
-    /* ---------- Floating cart button (neeche right, green) ---------- */
-
-    #cartButton{
-
-        position:fixed;
-        bottom:18px;
-        right:18px;
-
-        z-index:999;
-
-        border-radius:999px;
-
-        box-shadow:0 8px 20px rgba(37,211,102,.35);
-
-        background:var(--color-whatsapp);
-
-        padding:16px 26px;
-
-        font-size:17px;
-        font-weight:700;
-
-    }
-
-    #cartButton:hover{
-        background:var(--color-whatsapp-dark);
-    }
+    /* Floating cart button hata diya: cart ab bottom nav me hai (CSS section 11) */
 
 
     /* ---------- Product list: image left (40%), details right (60%) ---------- */
@@ -1965,19 +1919,684 @@ body.cart-view #cartButton{
 
 
 /* =========================================================
+   11. HOMEPAGE: HERO SLIDER, SHOP BY CATEGORY, TOP BRANDS
+   ---------------------------------------------------------
+   index.html me ye sections ke class names hain:
+     .hero-slider / .hs-slide / .hs-dots   -> upar ka auto slider
+     .home-section / .cat-grid / .cat-tile  -> Shop By Category (4 per row)
+     .brand-grid / .brand-tile              -> Top Brands (4 per row)
+========================================================= */
+
+/* ---------- Hero slider ---------- */
+
+.hero-slider{
+
+    position:relative;
+
+    max-width:1100px;
+    margin:14px auto 0;
+
+    aspect-ratio:16 / 9;      /* mobile par ye ratio; desktop par neeche badla hai */
+
+    border-radius:16px;
+    overflow:hidden;
+    background:var(--color-primary-light);
+
+    box-shadow:0 6px 20px rgba(7,40,49,.18);
+
+}
+
+.hs-slide{
+
+    position:absolute;
+    inset:0;
+
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .6s ease;      /* slide badalne ka fade */
+
+}
+
+.hs-slide.is-active{
+
+    opacity:1;
+    pointer-events:auto;
+
+}
+
+.hs-slide img{
+
+    width:100%;
+    height:100%;
+
+    object-fit:cover;
+    display:block;
+
+}
+
+.hs-arrow{
+
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    z-index:2;
+
+    display:none;             /* sirf desktop par dikhte hain (neeche media query) */
+    align-items:center;
+    justify-content:center;
+
+    width:38px;
+    height:38px;
+
+    border:0;
+    border-radius:50%;
+
+    background:rgba(255,255,255,.92);
+    color:var(--color-primary);
+
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.2);
+
+}
+
+.hs-prev{ left:14px; }
+.hs-next{ right:14px; }
+
+.hs-dots{
+
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:10px;
+    z-index:2;
+
+    display:flex;
+    justify-content:center;
+    gap:6px;
+
+}
+
+.hs-dot{
+
+    width:8px;
+    height:8px;
+
+    padding:0;
+    border:0;
+    border-radius:999px;
+
+    background:rgba(255,255,255,.6);
+    cursor:pointer;
+
+    transition:width .3s ease, background .3s ease;
+
+}
+
+.hs-dot.is-active{
+
+    width:22px;
+    background:#fff;
+
+}
+
+
+/* ---------- Common homepage section ---------- */
+
+.home-section{
+
+    max-width:1100px;
+    margin:24px auto 0;
+    padding:0 14px;
+
+}
+
+.home-section .section-title{
+
+    font-size:20px;
+    font-weight:700;
+    color:var(--color-primary);
+
+    margin-bottom:12px;
+
+}
+
+
+/* ---------- Shop By Category: 4 tiles per row ---------- */
+
+.cat-grid{
+
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);   /* hamesha 4 in a row */
+    gap:12px;
+
+}
+
+/* Purana pill button (.cat-btn) yahan tile ban jaata hai.
+   .cat-btn.cat-tile (2 class) purane .cat-btn ke rules ko override karta hai. */
+.cat-btn.cat-tile{
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+
+    padding:10px 6px 12px;
+
+    background:#fff;
+    color:#22303c;
+
+    border:2px solid transparent;
+    border-radius:14px;
+
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+
+    font-size:12px;
+    font-weight:600;
+    line-height:1.25;
+    text-align:center;
+    white-space:normal;
+
+    transform:none;
+
+}
+
+.cat-btn.cat-tile:hover{
+
+    background:#fff;
+    color:#22303c;
+
+    transform:translateY(-2px);
+    box-shadow:0 6px 14px rgba(0,0,0,.14);
+
+}
+
+/* Jo category chuni hai: teal border */
+.cat-btn.cat-tile.active{
+
+    border-color:var(--color-primary-light);
+    background:#fff;
+    color:var(--color-primary);
+
+}
+
+.cat-tile .cat-img-wrap{
+
+    width:100%;
+    aspect-ratio:1 / 1;
+
+    border-radius:10px;
+    overflow:hidden;
+    background:#e8f1f3;
+
+}
+
+.cat-tile .cat-img-wrap img{
+
+    width:100%;
+    height:100%;
+
+    object-fit:cover;
+    display:block;
+
+}
+
+.cat-tile .cat-name{
+
+    min-height:30px;
+    display:flex;
+    align-items:center;
+
+}
+
+
+/* ---------- Top Brands: 4 boxes per row (8 = 7 brands + View all) ---------- */
+
+.brand-grid{
+
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:12px;
+
+}
+
+.brand-tile{
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+
+    padding:10px 6px;
+
+    background:#fff;
+    color:var(--color-primary);
+
+    border:0;
+    border-radius:14px;
+
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+
+    font:inherit;
+    text-decoration:none;
+    cursor:pointer;
+
+    transition:transform .2s ease, box-shadow .2s ease;
+
+}
+
+.brand-tile:hover{
+
+    transform:translateY(-2px);
+    box-shadow:0 6px 14px rgba(0,0,0,.14);
+
+}
+
+.brand-logo{
+
+    width:100%;
+    height:56px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+}
+
+.brand-logo img{
+
+    max-width:100%;
+    max-height:52px;
+    object-fit:contain;
+
+}
+
+.brand-name{
+
+    font-size:12px;
+    font-weight:600;
+    text-align:center;
+
+}
+
+/* "View all" box: dark rang, alag dikhe */
+.brand-tile.brand-view-all{
+
+    background:var(--color-primary);
+    color:#fff;
+
+}
+
+.brand-arrow{
+
+    font-size:28px;
+    line-height:1;
+    color:#fff;
+
+}
+
+
+/* ---------- Upar ka chip: "Brand: Cipla" / "Recently Viewed" ---------- */
+
+.active-filter{
+
+    max-width:1100px;
+    margin:14px auto 0;
+    padding:0 20px;
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+
+}
+
+/* [hidden] attribute ko chip ka display:flex override na kare */
+.active-filter[hidden]{
+    display:none;
+}
+
+.active-filter span{
+
+    background:#fff;
+    color:var(--color-primary);
+
+    padding:8px 14px;
+
+    border-radius:999px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+
+    font-size:14px;
+    font-weight:700;
+
+}
+
+.active-filter button{
+
+    background:var(--color-danger);
+    color:#fff;
+
+    border:0;
+    border-radius:999px;
+
+    padding:8px 14px;
+
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+
+    cursor:pointer;
+
+}
+
+
+/* ---------- Brands A-Z page (#brands) ---------- */
+
+#pageArea{
+
+    display:none;             /* sirf #brands par body.brands-view se dikhta hai */
+
+    max-width:1100px;
+    margin:20px auto;
+    padding:20px;
+
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 2px 6px rgba(16,24,40,.06), 0 8px 20px rgba(16,24,40,.05);
+
+}
+
+.page-head h2{
+
+    font-size:22px;
+    margin-bottom:12px;
+
+}
+
+.brand-search{
+
+    width:100%;
+
+    padding:12px 14px;
+    margin-bottom:6px;
+
+    border:1px solid #ddd;
+    border-radius:12px;
+
+    font-size:16px;
+
+}
+
+.brand-letter{
+
+    margin:18px 0 8px;
+
+    font-size:16px;
+    font-weight:700;
+    color:var(--color-primary);
+
+    border-bottom:1px solid #e5e7eb;
+    padding-bottom:4px;
+
+}
+
+.brand-list{
+
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:8px;
+
+}
+
+.brand-item{
+
+    text-align:left;
+
+    background:#f8fafc;
+    color:#1f2937;
+
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+
+    padding:12px;
+
+    font:inherit;
+    font-size:14px;
+    font-weight:600;
+
+    cursor:pointer;
+
+}
+
+.brand-item:hover{
+
+    background:#e3edf0;
+
+}
+
+.page-empty{
+
+    padding:30px 10px;
+
+    text-align:center;
+    color:var(--color-text-light);
+
+}
+
+
+/* ---------- Page ke hisaab se kya dikhe (body class: route) ---------- */
+
+/* Brands page: homepage ke sections, products, cart chhupao, sirf A-Z list */
+body.brands-view .hero-slider,
+body.brands-view .home-section,
+body.brands-view #activeFilter,
+body.brands-view #products,
+body.brands-view #loadMore,
+body.brands-view #cartArea{
+    display:none;
+}
+
+body.brands-view #pageArea{
+    display:block;
+}
+
+/* Recently Viewed: product list hi dikhegi, bas slider aur categories/brands chhupao */
+body.recent-view .hero-slider,
+body.recent-view .home-section{
+    display:none;
+}
+
+/* Cart page: slider, categories, brands chhupao */
+body.cart-view .hero-slider,
+body.cart-view .home-section,
+body.cart-view #activeFilter{
+    display:none;
+}
+
+
+/* ---------- Mobile bottom nav: Home | Recently Viewed | Cart ----------
+   Sabse neeche fixed bar. Mobile aur desktop dono par dikhta hai
+   (desktop par chhoti aur beech me). */
+
+body{
+    padding-bottom:64px;      /* bottom bar ke neeche content na chhupe */
+}
+
+.bottom-nav{
+
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:998;
+
+    height:64px;
+    padding-bottom:env(safe-area-inset-bottom, 0px);   /* iPhone ke neeche wali patti */
+
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+
+    background:#fff;
+    border-top:1px solid #e5e7eb;
+    box-shadow:0 -4px 16px rgba(0,0,0,.06);
+
+}
+
+.bn-item{
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+
+    background:none;
+    border:0;
+    color:var(--color-text-light);
+
+    font:inherit;
+    font-size:11px;
+    font-weight:600;
+    text-decoration:none;
+    cursor:pointer;
+
+}
+
+.bn-item.is-active{
+
+    color:var(--color-primary);
+
+}
+
+.bn-ico{
+
+    font-size:20px;
+    line-height:1;
+
+}
+
+/* Cart item: script.js iske andar "🛒 Cart (n)" likhta hai, isliye sirf text style */
+#cartButton.bn-item{
+
+    background:none;
+    color:var(--color-text-light);
+
+    padding:0;
+    border-radius:0;
+    box-shadow:none;
+
+    font-size:11px;
+    font-weight:600;
+    white-space:nowrap;
+
+}
+
+#cartButton.bn-item.is-active{
+
+    color:var(--color-primary);
+
+}
+
+#cartButton.bn-item:hover{
+
+    background:none;
+
+}
+
+/* Desktop: bottom bar ko beech me chhota rakho */
+@media (min-width:769px){
+
+    .bottom-nav{
+        left:50%;
+        right:auto;
+        transform:translateX(-50%);
+        width:min(520px, 100%);
+        border-radius:16px 16px 0 0;
+    }
+
+    body{
+        padding-bottom:70px;
+    }
+
+    .hs-arrow{
+        display:flex;
+    }
+
+    .hero-slider{
+        aspect-ratio:16 / 5;
+    }
+
+    .cat-grid,
+    .brand-grid{
+        gap:16px;
+    }
+
+    .cat-tile .cat-name,
+    .brand-name{
+        font-size:14px;
+    }
+
+    .brand-logo{
+        height:70px;
+    }
+
+    .brand-logo img{
+        max-height:64px;
+    }
+
+}
+
+/* Mobile: 4 tiles per row, thode chhote font */
+@media (max-width:768px){
+
+    .home-section{
+        padding:0 10px;
+    }
+
+    .cat-grid,
+    .brand-grid{
+        gap:10px;
+    }
+
+    .cat-btn.cat-tile{
+        padding:8px 4px 10px;
+        font-size:11px;
+    }
+
+    .brand-tile{
+        padding:8px 4px;
+    }
+
+    .brand-name{
+        font-size:11px;
+    }
+
+    .brand-logo{
+        height:48px;
+    }
+
+    .brand-logo img{
+        max-height:44px;
+    }
+
+    .brand-list{
+        grid-template-columns:1fr;
+    }
+
+    #pageArea{
+        margin:12px;
+        padding:14px;
+    }
+
+}
+
+/* =========================================================
    10. DESKTOP (769px se)
 ========================================================= */
 
 @media (min-width:769px){
 
-    /* Cart button header ke rang jaisa hai, isliye safed outline.
-       Hover par halka teal. */
-    #cartButton{
-        box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);
-    }
-
-    #cartButton:hover{
-        background:var(--color-primary-light);
-    }
 
 }

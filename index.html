@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- Google Search Console verification (isko mat hatana, warna verification toot jayega) -->
+    <!-- Google Search Console verification (isko mat hatana) -->
     <meta name="google-site-verification" content="bP2ZQSnXWnFK7as2zfLtir3p8HBD09xhsLlbXhtNBjo">
 
 
@@ -18,32 +18,23 @@
          2. SEO (Google Search ke liye)
          ===================================================== -->
     <title>Deepak Medical Agency, Rewa | Wholesale Medicines & Free Delivery</title>
-
-    <!-- Description: Google result me title ke neeche dikhta hai (150-160 characters ke andar rakho) -->
     <meta name="description" content="Deepak Medical Agency, Rewa & Mauganj. Sahi dawa, Sahi daam, Free & Fast Delivery.">
-
-    <!-- Google ko batata hai ki ye page index karna hai -->
     <meta name="robots" content="index, follow">
-
-    <!-- Canonical: asli URL batata hai (duplicate URLs se bachata hai) -->
     <link rel="canonical" href="https://deepakmedical.vercel.app/">
 
 
     <!-- =====================================================
          3. ICONS (Favicon)
-         Logo square hona chahiye (kam se kam 48x48 px, behtar 192x192)
          ===================================================== -->
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 
-    <!-- TODO: /apple-touch-icon.png file repo me nahi hai (404 aa raha tha).
-         Jab 180x180 px ki PNG bana ke root folder me daalo, tab niche wali line uncomment karo.
+    <!-- TODO: /apple-touch-icon.png (180x180) bana ke root me daalo, tab ye line uncomment karo
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     -->
 
 
     <!-- =====================================================
          4. SOCIAL SHARING (Open Graph)
-         WhatsApp / Facebook par link share karne par title, description aur logo dikhta hai
          ===================================================== -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Deepak Medical Agency, Rewa">
@@ -54,10 +45,8 @@
 
 
     <!-- =====================================================
-         5. STRUCTURED DATA (Schema) - sirf Google ke liye, visitors ko dikhta nahi
+         5. STRUCTURED DATA (Schema) - sirf Google ke liye
          ===================================================== -->
-
-    <!-- Schema 1 (WebSite): Google result me "Vercel" ki jagah "Deepak Medical Agency" naam dikhane me madad karta hai -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -73,8 +62,6 @@
     }
     </script>
 
-    <!-- Schema 2 (Pharmacy): Google ko dukan ka address, timing, phone aur social links batata hai.
-         Address / phone badalna ho to yahin badlo (aur neeche footer me bhi). -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -103,6 +90,7 @@
 
     <!-- =====================================================
          6. FONTS & STYLES
+         Sab styling style.css me hai (koi aur CSS file nahi)
          ===================================================== -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,25 +105,22 @@
 
 <!-- =========================================================
      HEADER
-     Upar wali row: logo, radio, search, contact, cart
-     Neeche wali row: category filter (dropdown + buttons)
+     Row 1: logo, radio, search, contact
+     Cart header me nahi hai, neeche bottom bar me hai.
+     Category ab header me nahi, neeche "Shop By Category" me hai.
      ========================================================= -->
 <header>
 
-    <!-- ---------- Top Row ---------- -->
     <div class="header-top">
 
-        <!-- Logo + Brand name -->
         <div class="logo-section">
             <img src="images/website_images/logo.png" class="logo" alt="Deepak Medical Agency logo">
             <div class="brand">
-                <!-- Main H1: Google ke liye sabse important. Poore page par sirf EK h1 rakhna -->
                 <h1>Deepak Medical Agency</h1>
                 <p>सही दवा💊 सही दाम💰 FREE & FAST Delivery🚚</p>
             </div>
         </div>
 
-        <!-- Radio icon: dusri website (medicalstorewala) naye tab me kholta hai -->
         <a href="https://medicalstorewala.vercel.app/"
            target="_blank"
            rel="noopener noreferrer"
@@ -146,82 +131,169 @@
             <span class="radio-pulse"></span>
         </a>
 
-        <!-- Search + Contact + Cart -->
         <div class="search-cart">
-
-            <!-- Search box (script.js isko id="search" se pakadta hai) -->
+            <!-- search.js isko id="search" se pakadta hai -->
             <input type="text" id="search" class="search-box" placeholder="🔍 Search Medicines..." aria-label="Search Medicines">
 
-            <!-- Contact Us: click par page ke neeche footer (id="contact") tak smooth scroll hota hai -->
             <a href="#contact" class="contact-btn" aria-label="Contact Us">
                 <span class="contact-icon">📞</span>
                 <span class="contact-text">Contact Us</span>
             </a>
-
-            <!-- Cart button (script.js isko id="cartButton" se pakadta hai, count yahin update hota hai) -->
-            <div id="cartButton">🛒 Cart (0)</div>
-
         </div>
 
     </div>
 
-
-    <!-- ---------- Bottom Row: Category filter ---------- -->
-    <div class="header-bottom">
-
-        <!-- Dropdown: style.css isko screen par chhupa deta hai (sirf script.js ke liye).
-             script.js isme current category yaad rakhta hai. Hatana mat. -->
+    <!-- Dropdown: script.js isko padhta hai (current category yaad rakhne ke liye).
+         Screen par nahi dikhta. Category ab niche tiles se chuni jaati hai. Hatana mat. -->
+    <div hidden>
         <select id="categoryFilter" aria-label="Category">
             <option value="ALL">📂 All</option>
             <option value="TABLET_CAP">💊 Tablets</option>
             <option value="LIQUID">🧴 Syrups</option>
-            <option value="CREAM_OINT">🧴 Creams</option>
             <option value="DROP">👁 Drops</option>
+            <option value="CREAM_OINT">🧴 Creams</option>
             <option value="OTHERS">📦 Others</option>
+            <option value="HYGIENE">🧼 Hygiene</option>
+            <option value="AYURVEDIC">🌿 Ayurvedic</option>
         </select>
-
-        <!-- Category buttons (desktop + mobile dono par yahi dikhte hain).
-             data-category ki value upar dropdown ki value se match honi chahiye.
-             Click ka kaam script.js karta hai (inline onclick nahi). -->
-        <button class="cat-btn active" data-category="ALL">📂 All</button>
-        <button class="cat-btn" data-category="TABLET_CAP">💊 Tablets</button>
-        <button class="cat-btn" data-category="LIQUID">🧴 Syrups</button>
-        <button class="cat-btn" data-category="CREAM_OINT">🧴 Creams</button>
-        <button class="cat-btn" data-category="DROP">👁 Drops</button>
-        <button class="cat-btn" data-category="OTHERS">📦 Others</button>
-
     </div>
 
 </header>
 
 
 <!-- =========================================================
-     OPTIONAL: Image Slider (abhi band hai)
-     Chalu karna ho to niche ka comment hata do aur style.css / script.js me slider ka code bhi check karo.
-
-<div class="slider">
-    <button class="prev">&#10094;</button>
-    <div class="slides">
-        <img src="images/website_images/slider1.jpg" alt="Slider 1">
-        <img src="images/website_images/slider2.jpg" alt="Slider 2">
-        <img src="images/website_images/slider3.jpg" alt="Slider 3">
-    </div>
-    <button class="next">&#10095;</button>
-</div>
+     1. HERO SLIDER (auto slide, har 3 sec)
+     Naya product / scheme aaye to slide badal do.
+     Slide ka link href="" apne product ya scheme par set karo.
+     Slider ka JS: script.js me initHeroSlider()
      ========================================================= -->
+<section class="hero-slider" aria-label="Offers and new products">
+    <div class="hs-track">
+        <a class="hs-slide is-active" href="#products">
+            <img src="images/website_images/slider1.jpg" alt="Deepak Medical offers">
+        </a>
+        <a class="hs-slide" href="#products">
+            <img src="images/website_images/slider2.jpg" alt="New products">
+        </a>
+        <a class="hs-slide" href="#products">
+            <img src="images/website_images/slider3.jpg" alt="Scheme">
+        </a>
+    </div>
+    <button class="hs-arrow hs-prev" type="button" aria-label="Previous slide">&#8249;</button>
+    <button class="hs-arrow hs-next" type="button" aria-label="Next slide">&#8250;</button>
+    <!-- Dots script.js khud banata hai -->
+    <div class="hs-dots"></div>
+</section>
 
 
 <!-- =========================================================
-     MAIN CONTENT
-     Dono khaali div ko script.js bharta hai:
-       #products  -> products.json se medicine cards
-       #cartArea  -> cart ka content
+     2. SHOP BY CATEGORY (8 tiles, 4 per row)
+     Tile par click = category select (script.js ka .cat-btn wala logic).
+     data-category ki value categoryFilter dropdown ki value se match honi chahiye.
+     Image: images/categories/ folder me ye 8 files rakhein.
+     Naya category jodna ho to yahin ek button copy karke daal do.
+     ========================================================= -->
+<section class="home-section" id="categories">
+    <h2 class="section-title">Shop By Category</h2>
+
+    <div class="cat-grid">
+        <button class="cat-btn cat-tile active" data-category="ALL">
+            <span class="cat-img-wrap"><img src="images/categories/all.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">All</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="TABLET_CAP">
+            <span class="cat-img-wrap"><img src="images/categories/tablets.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Tablets &amp; Capsules</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="LIQUID">
+            <span class="cat-img-wrap"><img src="images/categories/syrups.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Syrups &amp; Oral Liquids</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="DROP">
+            <span class="cat-img-wrap"><img src="images/categories/drops.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Drops</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="CREAM_OINT">
+            <span class="cat-img-wrap"><img src="images/categories/creams.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Creams, Gels &amp; Sprays</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="OTHERS">
+            <span class="cat-img-wrap"><img src="images/categories/otc.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">OTC &amp; Others</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="HYGIENE">
+            <span class="cat-img-wrap"><img src="images/categories/hygiene.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Hygiene and Care</span>
+        </button>
+        <button class="cat-btn cat-tile" data-category="AYURVEDIC">
+            <span class="cat-img-wrap"><img src="images/categories/ayurvedic.jpg" alt="" loading="lazy" onerror="this.src='images/website_images/logo.png'"></span>
+            <span class="cat-name">Ayurvedic</span>
+        </button>
+    </div>
+</section>
+
+
+<!-- =========================================================
+     3. TOP BRANDS (7 brand + "View all")
+     Brand tile par click = us brand ke products list me.
+     "View all" = #brands page (A-Z list).
+     TODO: data-brand ka naam = products ki "company" field jaisa hona chahiye.
+     Logo images/brands/ me rakhein. Na mile to sirf naam dikhega.
+     ========================================================= -->
+<section class="home-section" id="top-brands">
+    <h2 class="section-title">Top Brands</h2>
+
+    <div class="brand-grid">
+        <button type="button" class="brand-tile" data-brand="Micro Labs">
+            <span class="brand-logo"><img src="images/brands/microlabs.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Micro Labs</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Sun Pharma">
+            <span class="brand-logo"><img src="images/brands/sunpharma.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Sun Pharma</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Cipla">
+            <span class="brand-logo"><img src="images/brands/cipla.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Cipla</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Abbott">
+            <span class="brand-logo"><img src="images/brands/abbott.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Abbott</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Himalaya">
+            <span class="brand-logo"><img src="images/brands/himalaya.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Himalaya</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Dabur">
+            <span class="brand-logo"><img src="images/brands/dabur.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Dabur</span>
+        </button>
+        <button type="button" class="brand-tile" data-brand="Mankind">
+            <span class="brand-logo"><img src="images/brands/mankind.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">Mankind</span>
+        </button>
+        <a href="#brands" class="brand-tile brand-view-all">
+            <span class="brand-logo brand-arrow">&#8594;</span>
+            <span class="brand-name">View all</span>
+        </a>
+    </div>
+</section>
+
+
+<!-- =========================================================
+     4. MAIN CONTENT
+     #pageArea   -> Brands A-Z page (sirf #brands par dikhta hai)
+     #activeFilter -> "Brand: X" / "Recently Viewed" chip (script.js bharta hai)
+     #products   -> product cards (script.js)
+     #cartArea   -> cart page (script.js)
      ========================================================= -->
 <main>
+    <div id="pageArea"></div>
+
+    <div id="activeFilter" class="active-filter" hidden></div>
+
     <div id="products"></div>
 
-    <!-- Infinite scroll: list ke neeche ghumta spinner. Dikhne par agle 24 products load hote hain.
-         (script.js ise "active" class se dikhata/chhupata hai) -->
     <div id="loadMore" class="load-more" role="status" aria-label="Loading more products">
         <div class="spinner"></div>
     </div>
@@ -231,8 +303,7 @@
 
 
 <!-- =========================================================
-     FOOTER (Visitors ko dikhne wali details)
-     "Contact Us" button yahin (id="contact") tak scroll karta hai.
+     FOOTER
      ========================================================= -->
 <footer class="site-footer" id="contact">
 
@@ -240,15 +311,6 @@
 
     <p>Wholesale Supply of Medicines & OTC Products in Rewa & Mauganj with FREE delivery.</p>
 
-    <!-- Address / Phone / Timing: abhi band hain.
-         Dikhana ho to niche ka comment hata do (phone number schema wala hi bhar diya hai).
-
-    <p>📍 <strong>Address:</strong> Chirahula Mandir, Rewa, Madhya Pradesh</p>
-    <p>📞 <strong>Phone:</strong> <a href="tel:+917804008789">+91 78040 08789</a></p>
-    <p>🕘 <strong>Timing:</strong> Subah 9:00 baje se raat 9:00 baje tak (Sabhi din)</p>
-    -->
-
-    <!-- Social media icons (SVG files: images/social/) -->
     <div class="social-icons">
 
         <a href="https://www.facebook.com/share/1DoJ9zAbfs/" target="_blank" rel="noopener noreferrer"
@@ -273,12 +335,28 @@
 </footer>
 
 
-<!-- Saari functionality yahan se chalti hai (body ke end me, taaki page pehle load ho) -->
+<!-- =========================================================
+     BOTTOM NAV: Home / Recently Viewed / Cart
+     data-route = kis "page" par le jaata hai (script.js ka getRoute() dekho)
+     Cart ka div id="cartButton" hai, script.js is par count likhta hai (purana floating button hata diya).
+     ========================================================= -->
+<nav class="bottom-nav" aria-label="Main">
+    <a href="#" class="bn-item is-active" data-route="products">
+        <span class="bn-ico">🏠</span>
+        <span>Home</span>
+    </a>
+    <a href="#recent" class="bn-item" data-route="recent">
+        <span class="bn-ico">🕘</span>
+        <span>Recently Viewed</span>
+    </a>
+    <div id="cartButton" class="bn-item" data-route="cart" role="button" tabindex="0">🛒 Cart (0)</div>
+</nav>
 
- <!-- Ab: ye 2 lines (ORDER important hai, supabase.js pehle) -->
-<script src="supabase.js"></script>   <!-- NAYA: products Supabase se laata hai -->
-<script src="search.js"></script>
-<script src="script.js"></script>
+
+<!-- Scripts (ORDER important hai, supabase.js pehle) -->
+<script src="supabase.js"></script>   <!-- products Supabase se laata hai -->
+<script src="search.js"></script>     <!-- smart search -->
+<script src="script.js"></script>     <!-- homepage ka saara logic -->
 
 </body>
 </html>

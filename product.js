@@ -255,6 +255,30 @@
 
     }
 
+    /* ---------- Recently Viewed ----------
+       Jo product customer ne khola, uska id localStorage "recentProducts" me save hota hai
+       (latest pehle, max 20). Homepage ka "Recently Viewed" (#recent) isi list se products dikhata hai. */
+    function saveRecent(item){
+
+        if(!item || item.id === undefined || item.id === null) return;
+
+        try{
+
+            let list = JSON.parse(localStorage.getItem("recentProducts")) || [];
+
+            list = [item.id, ...list.filter(id => String(id) !== String(item.id))].slice(0, 20);
+
+            localStorage.setItem("recentProducts", JSON.stringify(list));
+
+        }catch(error){
+
+            // Private mode / storage band ho to koi baat nahi
+        }
+
+    }
+
+    saveRecent(product);
+
     updateCartCount();
 
     // Back button se aane par (page cache se) cart count dobara dikhao

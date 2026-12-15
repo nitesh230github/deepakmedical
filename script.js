@@ -14,7 +14,8 @@
     10. IMAGE ZOOM        - product image viewer
     11. HEADER SCROLL     - mobile par logo hide/show
     12. INIT              - page load par sab start karna
-    13. SLIDER (OPTIONAL) - abhi band hai
+    13. HERO SLIDER       - homepage ka auto slide (3 sec), dots, swipe
+    14. VIEWS             - #cart / #brands (A-Z) / #recent (Recently Viewed) pages
 ========================================================= */
 
 
@@ -41,7 +42,7 @@ const CONFIG = {
     CART_EXPIRY_MS: 24 * 60 * 60 * 1000,
 
     // Infinite scroll: ek baar me itne products dikhte hain
-    PAGE_SIZE: 24,
+    PAGE_SIZE: 15,
     // Neeche pahunchne par spinner itni der ghumta hai, phir agle products aate hain
     LOAD_MORE_DELAY_MS: 700,
 
@@ -70,6 +71,12 @@ let products = [];          // products.json ka poora data
 let displayOrder = [];      // ek baar shuffle hua order (bestsellers upar)
 let currentProducts = [];   // abhi screen par dikh rahe (filtered) products
 let cart = [];              // cart items
+
+// Brand filter: "Top Brands" ya A-Z page se chuna gaya brand (khaali = koi brand filter nahi)
+let activeBrand = "";
+
+// Recently Viewed list dikh rahi hai ya nahi (true = list recently viewed products ki hai)
+let recentMode = false;
 
 // Infinite scroll state (section 6)
 let visibleCount = 0;               // abhi screen par kitne products dikh rahe hain
@@ -313,13 +320,22 @@ function computeFilteredProducts(){
         ? SearchEngine.search(rawSearch).results
         : displayOrder;
 
+    // Category + brand dono ek saath lagte hain (brand khaali ho to brand filter nahi lagta)
     return base.filter(product =>
-        category === "ALL" || product.category === category
+        (category === "ALL" || product.category === category) &&
+        (!activeBrand || String(product.company || "").trim() === activeBrand)
     );
 
 }
 
-function filterProducts(){
+/* keepScroll === true -> page ko top par mat le jao (tile click se products tak scroll karna hai) */
+function filterProducts(keepScroll){
+
+    // Recently Viewed list me ho to pehle usse bahar aao. exitRecent() khud dobara yahi function chalata hai.
+    if(recentMode){
+        exitRecent();
+        return;
+    }
 
     const category = document.getElementById("categoryFilter").value;
 
@@ -331,19 +347,213 @@ function filterProducts(){
 
     renderProductList();
 
-    if(window.scrollY > 0){
+    if(keepScroll !== true && window.scrollY > 0){
         window.scrollTo({ top: 0 });
     }
 
     setActiveCategoryButton(category);
 
+    updateActiveFilterChip();
+
 }
-/* Category button click par (dropdown ko bhi sync rakhta hai) */
+/* Category tile / button click par (dropdown ko bhi sync rakhta hai).
+   Category chunne par brand filter hat jaata hai, aur product list tak scroll hota hai. */
 function selectCategory(category){
+
+    activeBrand = "";
 
     document.getElementById("categoryFilter").value = category;
 
-    filterProducts();
+    filterProducts(true);
+
+    scrollToProducts();
+
+}
+
+/* Product list (#products) ke top tak smooth scroll. Sticky header ki height ka hisaab rakhta hai. */
+function scrollToProducts(){
+
+    const target = document.getElementById("products");
+
+    if(!target) return;
+
+    const headerHeight = siteHeader ? siteHeader.offsetHeight : 0;
+
+    const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - 8;
+
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+
+}
+
+/* Brand chunne par (Top Brands ya A-Z page se): us brand ke products dikhao.
+   Category "All" par reset hoti hai. */
+function selectBrand(name){
+
+    activeBrand = String(name || "").trim();
+
+    document.getElementById("categoryFilter").value = "ALL";
+
+    // Agar hash (#brands / #recent) laga tha to use hata do, bina page reload ke
+    if(location.hash){
+        history.pushState(null, "", location.pathname + location.search);
+    }
+
+    renderView();          // URL ke hisaab se page band karo (brands / recent hatao)
+
+    filterProducts(true);
+
+    scrollToProducts();
+
+}
+
+/* Brand ya Recently Viewed filter hatao, normal list par wapas */
+function clearFilters(){
+
+    activeBrand = "";
+
+    if(recentMode){
+        exitRecent();
+        return;
+    }
+
+    filterProducts(true);
+
+}
+
+/* Recently Viewed list ke products (localStorage me product page se save hote hain, product.js dekho) */
+function loadRecentIds(){
+
+    try{
+
+        const list = JSON.parse(localStorage.getItem("recentProducts"));
+
+        return Array.isArray(list) ? list : [];
+
+    }catch(error){
+
+        return [];
+
+    }
+
+}
+
+/* #recent route: Recently Viewed products ko normal product list me dikhao (same card, Add to Cart, lazy loading) */
+function enterRecent(){
+
+    recentMode = true;
+
+    const ids = loadRecentIds();
+
+    currentProducts = ids
+        .map(id => products.find(p => String(p.id) === String(id)))
+        .filter(Boolean);
+
+    visibleCount = firstPageSize();
+
+    loadToken++;
+    isLoadingMore = false;
+
+    renderProductList();
+
+    // Koi product abhi tak nahi dekha to search wala "Not Found" nahi, seedha sahi message
+    if(currentProducts.length === 0){
+        document.getElementById("products").innerHTML =
+            `<p class="page-empty" style="grid-column:1 / -1">Abhi tak koi product nahi dekha. Kisi product par click karein, woh yahan dikhega.</p>`;
+    }
+
+    updateActiveFilterChip();
+
+}
+
+/* Recently Viewed se bahar: URL se #recent hatao aur normal list lagao */
+function exitRecent(){
+
+    recentMode = false;
+
+    if(getRoute() === "recent"){
+        history.replaceState(null, "", location.pathname + location.search);
+    }
+
+    renderView();
+
+    filterProducts(true);
+
+}
+
+/* Upar ka chhota chip: "Brand: Cipla" ya "Recently Viewed" + Clear button */
+function updateActiveFilterChip(){
+
+    const chip = document.getElementById("activeFilter");
+
+    if(!chip) return;
+
+    let label = "";
+
+    if(recentMode){
+        label = "Recently Viewed";
+    }else if(activeBrand){
+        label = "Brand: " + activeBrand;
+    }
+
+    chip.hidden = !label;
+
+    chip.innerHTML = label
+        ? `<span>${escapeHTML(label)}</span><button type="button" data-clear-filter>✕ Clear</button>`
+        : "";
+
+}
+
+/* #brands route: A-Z brand list (search box ke saath). Brand par click = selectBrand() */
+function renderBrandsPage(){
+
+    const area = document.getElementById("pageArea");
+
+    area.innerHTML = `
+        <div class="page-head">
+            <h2>All Brands (A-Z)</h2>
+        </div>
+        <input id="brandSearch" class="brand-search" type="search"
+               placeholder="Brand ka naam likhein..." aria-label="Search brand">
+        <div id="brandList"></div>`;
+
+    renderBrandList("");
+
+}
+
+/* Brand list ko search text ke hisaab se banao (sirf list badalti hai, search box focus nahi khota) */
+function renderBrandList(text){
+
+    const listEl = document.getElementById("brandList");
+
+    if(!listEl) return;
+
+    const q = normalizeText(text);
+
+    // Products se unique company naam, A-Z sorted
+    const names = [...new Set(products.map(p => String(p.company || "").trim()).filter(Boolean))]
+        .filter(name => normalizeText(name).includes(q))
+        .sort((a, b) => a.localeCompare(b));
+
+    // Pehle akshar ke hisaab se group: { A: [...], B: [...] }
+    const groups = {};
+
+    names.forEach(name => {
+        const letter = name[0].toUpperCase();
+        groups[letter] = groups[letter] || [];
+        groups[letter].push(name);
+    });
+
+    const letters = Object.keys(groups).sort();
+
+    listEl.innerHTML = letters.length
+        ? letters.map(letter => `
+            <h3 class="brand-letter">${letter}</h3>
+            <div class="brand-list">
+                ${groups[letter].map(name =>
+                    `<button type="button" class="brand-item" data-brand-pick="${escapeHTML(name)}">${escapeHTML(name)}</button>`
+                ).join("")}
+            </div>`).join("")
+        : `<p class="page-empty">Koi brand nahi mila.</p>`;
 
 }
 
@@ -880,24 +1090,62 @@ function closeCart(){
 
 /* URL ke hisaab se sahi page dikhao (cart ya products).
    Ye hashchange par, aur products load hone ke baad chalta hai. */
+/* URL (hash) ke hisaab se sahi "page" dikhao.
+   #cart     -> cart page
+   #brands   -> A-Z brands list
+   #recent   -> Recently Viewed products
+   kuch nahi / #contact / #products -> normal product list (homepage)
+   Ye hashchange par, aur products load hone ke baad chalta hai. */
+function getRoute(){
+
+    const hash = location.hash;
+
+    if(hash === "#cart") return "cart";
+    if(hash === "#brands") return "brands";
+    if(hash === "#recent") return "recent";
+
+    return "products";
+
+}
+
 function renderView(){
 
     leavingCart = false;
 
+    let route = getRoute();
+
     // Khaali cart ke saath #cart par aaye: wapas products
-    if(isCartRoute() && cart.length === 0){
+    if(route === "cart" && cart.length === 0){
 
         history.replaceState(null, "", location.pathname + location.search);
 
+        route = "products";
+
     }
 
-    const showCartView = isCartRoute() && cart.length > 0;
+    // Recently Viewed se normal list par wapas aana (Home / back)
+    if(route === "products" && recentMode){
+
+        exitRecent();
+
+        return;
+
+    }
 
     const wasCartView = document.body.classList.contains("cart-view");
 
-    document.body.classList.toggle("cart-view", showCartView);
+    // Body par page ka class: CSS isi se tay karti hai kya dikhega
+    document.body.classList.toggle("cart-view", route === "cart");
+    document.body.classList.toggle("brands-view", route === "brands");
+    document.body.classList.toggle("recent-view", route === "recent");
 
-    if(showCartView && !wasCartView){
+    // Bottom nav me sahi item highlight
+    document.querySelectorAll(".bn-item[data-route]").forEach(item => {
+        item.classList.toggle("is-active", item.dataset.route === route);
+    });
+
+    // Cart page kholna
+    if(route === "cart" && !wasCartView){
 
         showCart();
 
@@ -905,13 +1153,30 @@ function renderView(){
 
     }
 
-    if(!showCartView){
+    // Cart se bahar: products page wahin scroll karo jahan chhoda tha
+    if(route !== "cart"){
 
         cartPushed = false;
 
         if(wasCartView){
             window.scrollTo(0, savedScrollY);   // products wahin jahan chhode the
         }
+
+    }
+
+    if(route === "brands"){
+
+        renderBrandsPage();
+
+        window.scrollTo(0, 0);
+
+    }
+
+    if(route === "recent"){
+
+        enterRecent();
+
+        window.scrollTo(0, 0);
 
     }
 
@@ -1490,6 +1755,7 @@ function saveListState(){
             count: visibleCount,
             q: document.getElementById("search").value,
             cat: document.getElementById("categoryFilter").value,
+            brand: activeBrand,
             order: displayOrder.map(p => p.id)
         }));
 
@@ -1526,6 +1792,8 @@ function restoreListState(){
         document.getElementById("search").value = saved.q || "";
 
         document.getElementById("categoryFilter").value = saved.cat || "ALL";
+
+        activeBrand = saved.brand || "";
 
         currentProducts = computeFilteredProducts();
 
@@ -1707,6 +1975,31 @@ function setupEventListeners(){
 
     });
 
+    // Top Brands ke tiles + A-Z page ke brand buttons (ek hi listener, event delegation)
+    document.addEventListener("click", event => {
+
+        const brandBtn = event.target.closest("[data-brand], [data-brand-pick]");
+
+        if(!brandBtn) return;
+
+        selectBrand(brandBtn.dataset.brand ?? brandBtn.dataset.brandPick);
+
+    });
+
+    // Upar wale chip ka "Clear" button (Brand / Recently Viewed hatao)
+    document.getElementById("activeFilter").addEventListener("click", event => {
+
+        if(event.target.closest("[data-clear-filter]")) clearFilters();
+
+    });
+
+    // A-Z brands page ka search box
+    document.addEventListener("input", event => {
+
+        if(event.target.id === "brandSearch") renderBrandList(event.target.value);
+
+    });
+
     // Mobile header scroll
     window.addEventListener("scroll", () => {
 
@@ -1731,6 +2024,9 @@ loadCart();
 
 setupEventListeners();
 
+// Homepage ka hero slider (sirf DOM par depend karta hai, products ki zaroorat nahi)
+initHeroSlider();
+
 // loadProducts() supabase.js me hai: pehle Supabase, na chale to products.json
 loadProducts()
     .then(initProducts)
@@ -1749,47 +2045,107 @@ loadProducts()
 
 
 /* =========================================================
-   13. SLIDER (OPTIONAL - abhi band hai)
-   Chalu karna ho to:
-     1) index.html me slider ka HTML uncomment karo
-     2) niche ka code uncomment karo
-     3) style.css me .slider / .slides ka CSS check karo
+   13. HERO SLIDER (homepage ka auto slide)
+   ---------------------------------------------------------
+   index.html me .hero-slider ke andar .hs-slide (slides) hain.
+   - Har 3 second me agla slide
+   - Dots, Prev / Next arrows
+   - Mobile par swipe
+   - Mouse / touch par ruk jaata hai, phir chalta hai
+   - Tab chhupne par ruk jaata hai (battery bachane ke liye)
+   - Agar user ne "reduce motion" chuna hai to auto slide nahi chalta
+   Slides badalne ke liye index.html ka .hero-slider section edit karo.
 ========================================================= */
 
-/*
-let currentSlide = 0;
+function initHeroSlider(){
 
-const slides = document.querySelector(".slides");
+    const hero = document.querySelector(".hero-slider");
 
-const slideImages = document.querySelectorAll(".slides img");
+    if(!hero) return;
 
-const totalSlides = slideImages.length;
+    const SLIDE_DELAY_MS = 3000;    // kitne second me agla slide (3000 = 3 sec)
 
-function updateSlider(){
+    const slides = [...hero.querySelectorAll(".hs-slide")];
 
-    slides.style.transform = `translateX(-${currentSlide * 100}%)`;
+    const dotsEl = hero.querySelector(".hs-dots");
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let index = 0;          // abhi konsa slide dikh raha hai
+    let timer = null;       // auto slide ka timer
+    let startX = null;      // swipe ke liye touch ki shuruaati position
+
+    if(slides.length === 0) return;
+
+    // Dots banao (ek slide = ek dot)
+    dotsEl.innerHTML = slides.map((_, i) =>
+        `<button type="button" class="hs-dot ${i === 0 ? "is-active" : ""}" data-dot="${i}" aria-label="Slide ${i + 1}"></button>`
+    ).join("");
+
+    // Slide dikhao (loop: last ke baad first)
+    function show(i){
+
+        index = (i + slides.length) % slides.length;
+
+        slides.forEach((slide, k) => slide.classList.toggle("is-active", k === index));
+
+        dotsEl.querySelectorAll(".hs-dot").forEach((dot, k) => dot.classList.toggle("is-active", k === index));
+
+    }
+
+    function stop(){
+        clearInterval(timer);
+    }
+
+    function start(){
+
+        stop();
+
+        if(slides.length > 1 && !reduceMotion){
+            timer = setInterval(() => show(index + 1), SLIDE_DELAY_MS);
+        }
+
+    }
+
+    // Arrows
+    hero.querySelector(".hs-next").addEventListener("click", () => { show(index + 1); start(); });
+    hero.querySelector(".hs-prev").addEventListener("click", () => { show(index - 1); start(); });
+
+    // Dots (event delegation: ek hi listener)
+    dotsEl.addEventListener("click", event => {
+        const dot = event.target.closest("[data-dot]");
+        if(dot){
+            show(Number(dot.dataset.dot));
+            start();
+        }
+    });
+
+    // Mouse hover par ruko, bahar jaane par chalo
+    hero.addEventListener("mouseenter", stop);
+    hero.addEventListener("mouseleave", start);
+
+    // Mobile swipe: left / right (40px se zyada)
+    hero.addEventListener("touchstart", event => {
+        startX = event.touches[0].clientX;
+        stop();
+    }, { passive: true });
+
+    hero.addEventListener("touchend", event => {
+        if(startX !== null){
+            const diff = event.changedTouches[0].clientX - startX;
+            if(Math.abs(diff) > 40){
+                show(diff < 0 ? index + 1 : index - 1);
+            }
+            startX = null;
+        }
+        start();
+    });
+
+    // Tab chhupe to ruko, wapas aaye to chalo
+    document.addEventListener("visibilitychange", () => {
+        if(document.hidden) stop(); else start();
+    });
+
+    start();
 
 }
-
-function nextSlide(){
-
-    currentSlide = (currentSlide + 1) % totalSlides;
-
-    updateSlider();
-
-}
-
-function prevSlide(){
-
-    currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-
-    updateSlider();
-
-}
-
-document.querySelector(".next").addEventListener("click", nextSlide);
-
-document.querySelector(".prev").addEventListener("click", prevSlide);
-
-setInterval(nextSlide, 4000);
-*/
