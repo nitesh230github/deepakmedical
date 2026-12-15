@@ -284,25 +284,108 @@ const SearchEngine = (() => {
     }
 
     /* -------- UI: input ke saath dropdown -------- */
-    function injectStyle(){
+        function injectStyle(){
         if(document.getElementById("sx-style")) return;
         const st = document.createElement("style");
         st.id = "sx-style";
         st.textContent = `
 .sx-wrap{position:relative}
-.sx-box{position:absolute;top:100%;left:0;right:0;z-index:50;margin-top:4px;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:62vh;overflow-y:auto;display:none;text-align:left}
+
+/* Dropdown box: header ka white text inherit na ho, isliye sab kuch explicit */
+.sx-box,
+.sx-box *{
+    color:#111 !important;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif !important;
+    text-transform:none !important;
+    letter-spacing:normal !important;
+    text-shadow:none !important;
+    text-decoration:none !important;
+    line-height:1.3 !important;
+}
+.sx-box{
+    position:absolute;
+    top:100%;
+    left:0;
+    width:max(100%, 300px);
+    max-width:95vw;
+    z-index:9999;
+    margin-top:4px;
+    background:#fff !important;
+    border:1px solid #ccc;
+    border-radius:8px;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    max-height:70vh;
+    overflow-y:auto;
+    display:none;
+    text-align:left;
+    -webkit-overflow-scrolling:touch;
+}
 .sx-box.open{display:block}
-.sx-hint{padding:10px 12px;font-size:14px;background:#fff8e1;border-radius:10px 10px 0 0}
-.sx-hint a{color:#0a7d4f;font-weight:600;cursor:pointer;text-decoration:underline}
-.sx-grp{font-size:11px;color:#888;padding:8px 12px 2px;text-transform:uppercase;letter-spacing:.5px}
-.sx-item{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.sx-item:hover,.sx-item.active{background:#f0f7f3}
-.sx-item mark{background:#fff3b0;color:inherit;padding:0}
-.sx-name{font-weight:600;font-size:15px}
-.sx-sub{font-size:12px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+
+/* "Kya aap ye dhoondh rahe the" */
+.sx-hint{
+    padding:6px 10px;
+    font-size:13px;
+    background:#fff8e1 !important;
+    border-bottom:1px solid #eee;
+}
+.sx-hint a{color:#0a7d4f !important;font-weight:600;cursor:pointer;text-decoration:underline !important}
+
+/* Group heading (Salt / Company / Products) */
+.sx-grp{
+    font-size:10px;
+    color:#666 !important;
+    padding:6px 10px 2px;
+    text-transform:uppercase !important;
+    letter-spacing:.4px !important;
+    background:#fafafa !important;
+    border-bottom:1px solid #f0f0f0;
+}
+
+/* Ek item: chhota aur tight, taaki mobile par zyada items dikhein */
+.sx-item{
+    padding:6px 10px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    border-bottom:1px solid #f3f3f3;
+    background:#fff !important;
+}
+.sx-item:last-child{border-bottom:none}
+.sx-item:hover,.sx-item.active{background:#eef7f1 !important}
+
+/* Highlight (query ka hissa) */
+.sx-item mark,
+.sx-box mark{
+    background:#fff3b0 !important;
+    color:#111 !important;
+    padding:0 1px;
+    border-radius:2px;
+}
+
+.sx-name{font-weight:600;font-size:13px}
+.sx-sub{
+    font-size:11px;
+    color:#555 !important;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:40%;
+    flex-shrink:0;
+}
 .sx-prod .sx-main{min-width:0;flex:1}
-.sx-prod .sx-sub{max-width:none;white-space:normal}
-.sx-empty{padding:12px;color:#777;font-size:14px}`;
+.sx-prod .sx-sub.sx-meta{
+    max-width:none;
+    white-space:normal;
+    font-size:11px;
+    color:#666 !important;
+    margin-top:1px;
+}
+.sx-prod .sx-price{font-size:12px;font-weight:700;color:#111 !important;flex-shrink:0}
+
+.sx-empty{padding:10px;color:#555 !important;font-size:13px}`;
         document.head.appendChild(st);
     }
 
@@ -390,8 +473,8 @@ const SearchEngine = (() => {
             html += `<div class="sx-grp">Products${total > products.length ? " (" + total + " mile)" : ""}</div>` + products.map((p, i) =>
                 `<div class="sx-item sx-prod" data-kind="prod" data-i="${i}">
                     <div class="sx-main"><div class="sx-name">${hl(p.name, q)}</div>
-                    <div class="sx-sub">${esc(p.company || "")}${p.packing ? " · " + esc(p.packing) : ""}${p.saltContent ? " · " + esc(p.saltContent) : ""}</div></div>
-                    <span class="sx-sub">${p.price != null ? "₹" + esc(p.price) : ""}</span>
+                    <div class="sx-sub sx-meta">${esc(p.company || "")}${p.packing ? " · " + esc(p.packing) : ""}${p.saltContent ? " · " + esc(p.saltContent) : ""}</div></div>
+                    <span class="sx-price">${p.price != null ? "₹" + esc(p.price) : ""}</span>
                 </div>`).join("");
         }
         if(!html){
