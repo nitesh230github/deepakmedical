@@ -46,6 +46,10 @@ const CONFIG = {
     // Neeche pahunchne par spinner itni der ghumta hai, phir agle products aate hain
     LOAD_MORE_DELAY_MS: 700,
 
+    // Homepage ke "Top Brands" (7 brand). Naam database ke "company" jaise likhein.
+    // Khaali [] = products ke hisaab se sabse zyada products wale 7 brand apne aap.
+    TOP_BRANDS: [],
+
     // Quantity: ek item ki max qty (typing me isse zyada daalne par yahi ban jaati hai)
     MAX_QTY: 9999,
 
@@ -306,9 +310,82 @@ function setActiveCategoryButton(category){
 
 }
 
+/* ---------- Top Brands (homepage ke brand tiles) ----------
+   CONFIG.TOP_BRANDS me naam daloge to wahi dikhenge (database ke naam se match hote hain).
+   Khaali ho to products me sabse zyada products wale 7 company naam apne aap dikhte hain. */
+function slugify(name){
+
+    return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+}
+
+function renderTopBrands(){
+
+    const grid = document.getElementById("brandGrid");
+
+    if(!grid) return;
+
+    // Database me har company kitne products ki hai
+    const counts = new Map();
+
+    products.forEach(p => {
+        const name = String(p.company || "").trim();
+        if(name) counts.set(name, (counts.get(name) || 0) + 1);
+    });
+
+    let names;
+
+    if(CONFIG.TOP_BRANDS.length){
+        // Jo naam config me hain, unka asli (database wala) naam le lo
+        names = CONFIG.TOP_BRANDS
+            .map(wanted => [...counts.keys()].find(name => sameText(name, wanted)))
+            .filter(Boolean);
+    }else{
+        names = [...counts.keys()]
+            .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b))
+            .slice(0, 7);
+    }
+
+    grid.innerHTML = names.map(name => `
+        <button type="button" class="brand-tile" data-brand="${escapeHTML(name)}">
+            <span class="brand-logo"><img src="images/brands/${escapeHTML(slugify(name))}.png" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="brand-name">${escapeHTML(name)}</span>
+        </button>`).join("") + `
+        <a href="#brands" class="brand-tile brand-view-all">
+            <span class="brand-logo brand-arrow">&#8594;</span>
+            <span class="brand-name">View all</span>
+        </a>`;
+
+}
+
 /* Search + category dono lagakar products dikhao.
    displayOrder me sirf .filter() hota hai (naya shuffle nahi),
    isliye order stable rehta hai aur bestsellers upar hi rehte hain. */
+/* ---------- Tolerant matching (category / brand) ----------
+   Database ki value "TABLET_CAP", "tablet cap", "Tablet-Cap" sab ek hi maane jaate hain.
+   Case, space, _ , - , & jaise symbols ignore hote hain. */
+function keyOf(value){
+
+    return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+}
+
+/* Product category button ki key se match karti hai?
+   category ya subcategory dono check hote hain (agar DB me category alag ho). */
+function matchesCategory(product, categoryKey){
+
+    // categoryKey = index.html ke button ki value (database ka category naam), jaise "Tablets & Capsules"
+    return keyOf(product.category) === keyOf(categoryKey);
+
+}
+
+/* Brand naam match: "Micro Labs" == "MICRO LABS " == "micro-labs" */
+function sameText(a, b){
+
+    return keyOf(a) !== "" && keyOf(a) === keyOf(b);
+
+}
+
 /* Search box aur category ke hisaab se products ki filtered list */
 function computeFilteredProducts(){
 
@@ -322,8 +399,8 @@ function computeFilteredProducts(){
 
     // Category + brand dono ek saath lagte hain (brand khaali ho to brand filter nahi lagta)
     return base.filter(product =>
-        (category === "ALL" || product.category === category) &&
-        (!activeBrand || String(product.company || "").trim() === activeBrand)
+        (category === "ALL" || matchesCategory(product, category)) &&
+        (!activeBrand || sameText(product.company, activeBrand))
     );
 
 }
@@ -1855,6 +1932,8 @@ function initProducts(data){
         filterProducts();
     }
 });
+
+    renderTopBrands();
 
     renderProductList();
 
