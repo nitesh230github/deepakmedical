@@ -468,7 +468,7 @@ const SearchEngine = (() => {
             html += `<div class="sx-grp">Products${total > products.length ? " (" + total + " mile)" : ""}</div>` + products.map((p, i) =>
                 `<div class="sx-item sx-prod" data-kind="prod" data-i="${i}">
                     <div class="sx-main"><div class="sx-name">${hl(p.name, q)}</div>
-                    <div class="sx-sub sx-meta">${esc(p.company || "")}${p.packing ? " · " + esc(p.packing) : ""}${p.saltContent ? " · " + esc(p.saltContent) : ""}</div></div>
+                    <div class="sx-sub sx-meta">${esc(p.company || "")}${p.packing ? " · " + esc(p.packing) : ""}</div></div>
                     <span class="sx-price">${p.price != null ? "₹" + esc(p.price) : ""}</span>
                 </div>`).join("");
         }
