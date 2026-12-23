@@ -227,25 +227,44 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 </section>
 
 <section id="billView" hidden>
-    <button class="ghost small" id="billBackBtn">← Wapas list</button>
+    <button type="button" class="ghost small" id="billBackBtn">← Wapas list</button>
+    
     <div class="card" style="margin-top:8px">
         <b>🧾 Purchase bills (preview)</b>
         <div class="muted">Purchase report aur purchase bill summary dono daalo. Kuch save nahi hoga, sirf check hoga.</div>
+        
         <div class="row" style="margin-top:8px">
-            <div><label>1) Purchase report (line-wise, zaroori)</label><input type="file" id="billPurFile" accept=".xls,.xlsx"></div>
-            <div><label>2) Purchase bill summary (zaroori)</label><input type="file" id="billSumFile" accept=".xls,.xlsx"></div>
+            <div>
+                <div><label>Bill type</label>
+                    <select id="billDocType">
+                        <option value="purchase">Purchase</option>
+                        <option value="sale">Sale</option>
+                    </select>
+                </div>
+            <div>
+                <label for="billPurFile">1) Purchase report (line-wise, zaroori)</label>
+                <input type="file" id="billPurFile" accept=".xls,.xlsx">
+            </div>
+            <div>
+                <label for="billSumFile">2) Purchase bill summary (zaroori)</label>
+                <input type="file" id="billSumFile" accept=".xls,.xlsx">
+            </div>
         </div>
-        <button id="billCheckBtn" style="margin-top:10px">Check karo</button>
+        
+        <button type="button" id="billCheckBtn" style="margin-top:10px">Check karo</button>
     </div>
+
     <div id="billSaveBox" hidden style="margin-top:10px">
-    <label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--txt)">
-        <input type="checkbox" id="billReplace" style="width:auto"> Totals badle hue bills ko update karo (default: skip)
-    </label>
-    <button id="billSaveBtn" style="margin-top:8px">💾 Confirm: database me save karo</button>
-</div>
-<div style="margin-top:10px">
-    <button class="ghost small" id="billUndoBtn">↩ Aakhri save wapas lo</button>
-</div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--txt)">
+            <input type="checkbox" id="billReplace" style="width:auto"> Totals badle hue bills ko update karo (default: skip)
+        </label>
+        <button type="button" id="billSaveBtn" style="margin-top:8px">💾 Confirm: database me save karo</button>
+    </div>
+
+    <div style="margin-top:10px">
+        <button type="button" class="ghost small" id="billUndoBtn">↩ Aakhri save wapas lo</button>
+    </div>
+
     <div id="billMsg"></div>
     <div id="billPreview"></div>
 </section>
@@ -2369,6 +2388,8 @@ async function setMinQty(raw){
    Save ka kaam Phase 3 me hoga.
 ========================================================= */
 let billPlan = null;      // check ke baad ka plan (save ke liye)
+let billDocType = "purchase";   // last check kis type ka tha (save ke liye)
+let supDocType = "purchase";    // supplier/buyer view ka type
 let billFileName = "";    // purchase report ka naam
 
 const BILL = { TOL: 1.00, MON: { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 } };
@@ -2466,7 +2487,7 @@ function parsePurchaseLines(aoa){
             batch_no: (batch === "" || /^-+$/.test(batch)) ? "NO-BATCH" : batch,
             expiry: expiry,
             qty: mNum(get(r, "qty")),
-            free_qty: mNum(get(r, "freeqty")),
+            free_qty: mNum(get(r, "freeqty") || get(r, "free")),
             rate: mNum(get(r, "rate")),
             scheme: mNum(get(r, "scheme")),
             discount_amt: mNum(get(r, "discount")),
@@ -2602,6 +2623,7 @@ function openBillView(){
 }
 
 async function checkBills(){
+    const docType = $("billDocType").value;
     const purF = $("billPurFile").files[0];
     const sumF = $("billSumFile").files[0];
     if(!purF || !sumF){ showMsg($("billMsg"), "Dono files chuno (purchase report + bill summary)"); return; }
@@ -2616,11 +2638,12 @@ async function checkBills(){
         const summaries = parseBillSummary(await readSheet(sumF));
         const [partyRows, billRows] = await Promise.all([
             apiAll("parties?select=id,name&order=id.asc"),
-            apiAll("bills?select=id,bill_no,bill_total,party_id,bill_date&doc_type=eq.purchase&order=id.asc")
+            apiAll(`bills?select=id,bill_no,bill_total,party_id,bill_date&doc_type=eq.${docType}&order=id.asc`)
         ]);
         const plan = buildBillPlan(parsed.lines, summaries, partyRows, billRows);
         plan.badDate = parsed.badDate;
         billPlan = plan;
+        billDocType = docType;
         billFileName = purF.name;
         renderBillPreview(plan);
         $("billSaveBox").hidden = false;
@@ -2734,7 +2757,7 @@ async function saveBills(){
 
         const res = await api("rpc/save_purchase_import", {
             method: "POST",
-            body: { p_file_name: billFileName, p_stats: billPlan.stats, p_bills: payload, p_replace: replace }
+            body: { p_file_name: billFileName, p_stats: billPlan.stats, p_bills: payload, p_replace: replace, p_doc_type: billDocType }
         });
 
         lastBillImportId = res.import_id;
@@ -2742,7 +2765,7 @@ async function saveBills(){
         $("billSaveBox").hidden = true;
         $("billPreview").innerHTML = "";
         showMsg($("billMsg"),
-            `Save ho gaya ✔  Naye: ${res.inserted}, update: ${res.replaced}, skip (pehle se maujood): ${res.skipped}, lines: ${res.lines}`,
+            `Save ho gaya ✔ (${billDocType}) Naye: ${res.inserted}, update: ${res.replaced}, skip: ${res.skipped}, lines: ${res.lines}`,
             "ok");
     }catch(e){
         showMsg($("billMsg"), "Save nahi hua, koi bhi bill save nahi hua: " + e.message);
@@ -2778,13 +2801,14 @@ let supShown = 50;          // list me kitni dikh rahi hain
 const SUP_PAGE = 50;
 
 async function openSupView(){
+    supDocType = $("supType").value;
     $("listView").hidden = true;
     $("supView").hidden = false;
     supShowList();
     showMsg($("supMsg"), "");
     $("supList").innerHTML = `<div class="card muted">Load ho raha hai...</div>`;
     try{
-        supParties = await apiAll("purchase_party_summary?select=party_id,party_name,bill_count,total_amount,total_taxable,total_tax,last_bill_date,first_bill_date&order=total_amount.desc");
+        supParties = await apiAll(`${supDocType}_party_summary?select=party_id,party_name,bill_count,total_amount,total_taxable,total_tax,last_bill_date,first_bill_date&order=total_amount.desc`);
         supShown = SUP_PAGE;
         renderSupList();
     }catch(e){
@@ -2847,8 +2871,7 @@ async function openSupParty(partyId){
     $("supHead").innerHTML = `<b>${esc(party ? party.party_name : "")}</b><div class="muted">Load ho raha hai...</div>`;
     $("supBills").innerHTML = "";
     try{
-        const bills = await apiAll(`bills?select=id,bill_no,bill_date,bill_total,taxable,tax,round_off,line_taxable&doc_type=eq.purchase&party_id=eq.${partyId}&order=bill_date.desc,bill_no.desc`);
-        const sum = k => bills.reduce((t, b) => t + Number(b[k] || 0), 0);
+        const bills = await apiAll(`bills?select=id,bill_no,bill_date,bill_total,taxable,tax,round_off,line_taxable&doc_type=eq.${supDocType}&party_id=eq.${partyId}&order=bill_date.desc,bill_no.desc`);
         $("supHead").innerHTML = `
             <b>${esc(party ? party.party_name : "")}</b>
             <div class="grid" style="margin-top:8px">
@@ -3106,6 +3129,7 @@ function setupEvents(){
     $("billCheckBtn").addEventListener("click", checkBills);
 
     // Supplier dashboard
+    $("supType").addEventListener("change", openSupView);
     $("supOpenBtn").addEventListener("click", openSupView);
     $("supBackBtn").addEventListener("click", showList);
     $("supBillsBackBtn").addEventListener("click", () => { supShowList(); window.scrollTo(0, 0); });
