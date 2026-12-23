@@ -236,6 +236,13 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         </div>
         <button id="billCheckBtn" style="margin-top:10px">Check karo</button>
     </div>
+    <div id="billSaveBox" hidden style="margin-top:10px">
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--txt)">
+        <input type="checkbox" id="billReplace" style="width:auto"> Totals badle hue bills ko update karo (default: skip)
+    </label>
+    <button id="billSaveBtn" style="margin-top:8px">💾 Confirm: database me save karo</button>
+    <button class="ghost small" id="billUndoBtn" style="margin-top:8px">↩ Aakhri save wapas lo</button>
+    </div>
     <div id="billMsg"></div>
     <div id="billPreview"></div>
 </section>
@@ -2317,6 +2324,9 @@ async function setMinQty(raw){
    database me pehle se maujood bills se milakar preview dikhata hai.
    Save ka kaam Phase 3 me hoga.
 ========================================================= */
+let billPlan = null;      // check ke baad ka plan (save ke liye)
+let billFileName = "";    // purchase report ka naam
+
 const BILL = { TOL: 1.00, MON: { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 } };
 
 /* Header ka naam: "Bill No" -> "billno", "GST %" -> "gst%" */
@@ -2490,6 +2500,7 @@ function buildBillPlan(lines, summaries, partyRows, billRows){
 
         bills.push({
             key: g.bill, bill: g.bill, party: g.party,
+            lines: g.lines, sumRef: s,
             date: g.date || (s ? s.date : null),
             lineCount: g.lines.length, lineSum, lineTax,
             hasSummary: !!s,
@@ -2547,9 +2558,12 @@ async function checkBills(){
         ]);
         const plan = buildBillPlan(parsed.lines, summaries, partyRows, billRows);
         plan.badDate = parsed.badDate;
+        billPlan = plan;
+        billFileName = purF.name;
         renderBillPreview(plan);
     }catch(e){
         $("billPreview").innerHTML = "";
+        $("billSaveBox").hidden = false;
         showMsg($("billMsg"), e.message);
     }finally{
         btn.disabled = false;
@@ -2607,6 +2621,85 @@ function renderBillPreview(plan){
 
     $("billPreview").innerHTML = cards + table + warnHTML + onlySumHTML +
         `<div class="muted" style="margin-top:8px">Ye sirf preview hai. Kuch save nahi hua.</div>`;
+}
+
+/* =========================================================
+   8h. PURCHASE BILLS - SAVE (Phase 3)
+   Naye bills (aur replace on ho to badle hue) RPC se ek transaction mein save hote hain.
+   Mismatch wale bills save nahi hote, unhe pehle theek karna hoga.
+========================================================= */
+let lastBillImportId = null;
+
+async function saveBills(){
+    if(denyIfStaff($("billMsg"))) return;
+    if(!billPlan) return;
+
+    const replace = $("billReplace").checked;
+    const targets = billPlan.bills.filter(b =>
+        b.status === "ok" && b.date &&
+        (b.dbStatus === "new" || (replace && b.dbStatus === "changed")));
+    const blocked = billPlan.bills.filter(b => b.status !== "ok").length;
+
+    if(!targets.length){
+        showMsg($("billMsg"), "Save karne layak koi naya bill nahi hai.");
+        return;
+    }
+    if(!confirm(`${targets.length} bills save honge${replace ? " (badle hue update bhi)" : ""}.` +
+                (blocked ? `\n${blocked} bills (mismatch / summary nahi) skip honge.` : "") + "\nAage badhein?")) return;
+
+    const btn = $("billSaveBtn");
+    btn.disabled = true;
+    showMsg($("billMsg"), `Save ho raha hai (${targets.length} bills)...`, "ok");
+    try{
+        const payload = targets.map(b => ({
+            bill: b.bill,
+            party: b.party,
+            date: b.date,
+            bill_total: b.summaryTotal,
+            taxable: b.summaryTaxable,
+            tax: b.sumRef.tax,
+            round_off: b.sumRef.round_off,
+            lines: b.lines.map(l => ({
+                item_code: l.item_code, item_name: l.item_name, company: l.company,
+                batch_no: l.batch_no, qty: l.qty, free_qty: l.free_qty, rate: l.rate,
+                scheme: l.scheme, discount_amt: l.discount_amt, amount: l.amount,
+                gst_pct: l.gst_pct, tax_amt: l.tax_amt, mrp: l.mrp, mrp_amt: l.mrp_amt
+            }))
+        }));
+
+        const res = await api("rpc/save_purchase_import", {
+            method: "POST",
+            body: { p_file_name: billFileName, p_stats: billPlan.stats, p_bills: payload, p_replace: replace }
+        });
+
+        lastBillImportId = res.import_id;
+        billPlan = null;
+        $("billSaveBox").hidden = true;
+        $("billPreview").innerHTML = "";
+        showMsg($("billMsg"),
+            `Save ho gaya ✔  Naye: ${res.inserted}, update: ${res.replaced}, skip (pehle se maujood): ${res.skipped}, lines: ${res.lines}`,
+            "ok");
+    }catch(e){
+        showMsg($("billMsg"), "Save nahi hua, koi bhi bill save nahi hua: " + e.message);
+    }finally{
+        btn.disabled = false;
+    }
+}
+
+async function undoBillImport(){
+    if(denyIfStaff($("billMsg"))) return;
+    if(!lastBillImportId){
+        showMsg($("billMsg"), "Is session mein koi save nahi hua, undo ke liye pehle save karo.");
+        return;
+    }
+    if(!confirm("Aakhri purchase import ke bills hatane hain? Ye wapas nahi hoga.")) return;
+    try{
+        const res = await api("rpc/undo_bill_import", { method: "POST", body: { p_import_id: lastBillImportId } });
+        lastBillImportId = null;
+        showMsg($("billMsg"), `Undo ho gaya ✔  ${res.deleted_bills} bills hata diye`, "ok");
+    }catch(e){
+        showMsg($("billMsg"), e.message);
+    }
 }
 
 /* =========================================================
@@ -2708,6 +2801,7 @@ function setupEvents(){
     // Buy order
     $("buyOpenBtn").addEventListener("click", openBuyView);
     $("buyBackBtn").addEventListener("click", showList);
+    $("billUndoBtn").addEventListener("click", undoBillImport);
     $("tabBuy").addEventListener("click", () => setBuyTab("buy"));
     $("tabSlow").addEventListener("click", () => setBuyTab("slow"));
     $("buySearch").addEventListener("input", renderBuy);
@@ -2732,6 +2826,7 @@ function setupEvents(){
     $("billOpenBtn").addEventListener("click", openBillView);
     $("billBackBtn").addEventListener("click", showList);
     $("billCheckBtn").addEventListener("click", checkBills);
+    $("billSaveBtn").addEventListener("click", saveBills);
 
     // Invoice match
     $("invOpenBtn").addEventListener("click", openInvoiceView);
