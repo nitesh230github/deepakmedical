@@ -2358,12 +2358,14 @@ function toIsoDate(v){
     return null;
 }
 
-/* "CASH (INDERRAJ AND COMPANY)" -> "INDERRAJ AND COMPANY" */
+/* Party naam report se hi lo. Comma, semicolon, extra spaces hatao, uppercase karo.
+   "SETHI SURGICALS, REWA" -> "SETHI SURGICALS REWA" */
 function normParty(raw){
-    let s = String(raw ?? "").trim().replace(/\s+/g, " ").toUpperCase();
-    const m = s.match(/^CASH\s*\((.*)\)$/);
-    if(m) s = m[1].trim();
-    return s;
+    return String(raw ?? "")
+        .replace(/[,;]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase();
 }
 
 const normBill = raw => String(raw ?? "").trim().toUpperCase();
@@ -2435,20 +2437,22 @@ function parseBillSummary(aoa){
 
 /* ---------- PLAN: lines + summary + database se milakar preview ---------- */
 function buildBillPlan(lines, summaries, partyRows, billRows){
-    const partyById = new Map(partyRows.map(p => [p.id, p.name]));
-    const partyNames = new Set(partyRows.map(p => p.name));
-    const dbMap = new Map(billRows.map(b => [b.bill_no + "|" + (partyById.get(b.party_id) || ""), b]));
-    const sumMap = new Map(summaries.map(s => [s.bill + "|" + s.party, s]));
+    const partyKey = s => String(s ?? "").toUpperCase().replace(/\s+/g, " ").trim();
 
-    // 1) Lines ko bill ke hisaab se jodo
+    // Summary aur database ko bill no se index karo
+    const sumByBill = new Map(summaries.map(s => [s.bill, s]));
+    const dbByBill = new Map(billRows.map(b => [b.bill_no, b]));
+    const partyNameSet = new Set(partyRows.map(p => partyKey(p.name)));
+
+    // 1) Lines ko sirf bill no se jodo. Party report wali hi lo (pehli line ka).
     const groups = new Map();
     for(const l of lines){
-        const key = l.bill + "|" + l.party;
-        let g = groups.get(key);
+        let g = groups.get(l.bill);
         if(!g){
-            g = { key, bill: l.bill, party: l.party, date: null, lines: [], dateConflict: false, noDate: false };
-            groups.set(key, g);
+            g = { bill: l.bill, party: l.party, date: null, lines: [], dateConflict: false, noDate: false, partyConflict: false };
+            groups.set(l.bill, g);
         }
+        if(partyKey(l.party) !== partyKey(g.party)) g.partyConflict = true;
         if(l.date){
             if(!g.date) g.date = l.date;
             else if(g.date !== l.date) g.dateConflict = true;
@@ -2456,49 +2460,51 @@ function buildBillPlan(lines, summaries, partyRows, billRows){
         g.lines.push(l);
     }
 
-    // 2) Har bill ko summary se match karo
+    // 2) Har bill ko summary aur database se bill no ke through milao
     const bills = [];
     for(const g of groups.values()){
-        const s = sumMap.get(g.key) || null;
+        const s = sumByBill.get(g.bill) || null;
+        const db = dbByBill.get(g.bill) || null;
         const lineSum = r2(g.lines.reduce((t, l) => t + l.amount, 0));
         const lineTax = r2(g.lines.reduce((t, l) => t + l.tax_amt, 0));
         const diff = s ? r2(lineSum - s.taxable) : null;
         const warn = [];
 
-        if(!s) warn.push("Summary file mein ye bill nahi mila");
+        if(!s) warn.push("Summary file mein ye bill no. nahi mila");
         else{
             if(Math.abs(diff) > BILL.TOL) warn.push(`Lines ka taxable ${inr(lineSum)}, summary ka ${inr(s.taxable)}`);
             if(Math.abs(r2(s.taxable + s.tax + s.round_off) - s.bill_total) > 0.01)
                 warn.push("Summary me taxable + tax + roff, bill total se match nahi");
             if(s.date && g.date && s.date !== g.date) warn.push("Line aur summary ki date alag hai");
         }
+        if(g.partyConflict) warn.push("Is bill no. ki lines me alag-alag party naam hain");
         if(g.dateConflict) warn.push("Is bill ki lines me alag-alag dates hain");
         if(g.noDate) warn.push("Kuch lines me date nahi mili");
 
         const status = !s ? "no_summary" : (Math.abs(diff) > BILL.TOL ? "mismatch" : "ok");
 
-        const db = dbMap.get(g.key) || null;
         let dbStatus = "new";
         if(db){
             dbStatus = (s && Math.abs(Number(db.bill_total) - s.bill_total) > 0.01) ? "changed" : "exists";
         }
 
         bills.push({
-            key: g.key, bill: g.bill, party: g.party,
+            key: g.bill, bill: g.bill, party: g.party,
             date: g.date || (s ? s.date : null),
             lineCount: g.lines.length, lineSum, lineTax,
             hasSummary: !!s,
             summaryTaxable: s ? s.taxable : null,
             summaryTotal: s ? s.bill_total : null,
             diff, status, dbStatus,
-            newParty: !partyNames.has(g.party),
+            newParty: !partyNameSet.has(partyKey(g.party)),
             warn
         });
     }
     bills.sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.bill.localeCompare(b.bill));
 
     // 3) Summary me hai, report me nahi
-    const summaryOnly = summaries.filter(s => !groups.has(s.bill + "|" + s.party));
+    const reportBills = new Set(groups.keys());
+    const summaryOnly = summaries.filter(s => !reportBills.has(s.bill));
 
     const stats = {
         lineRows: lines.length,
@@ -2510,7 +2516,7 @@ function buildBillPlan(lines, summaries, partyRows, billRows){
         mismatch: bills.filter(b => b.status === "mismatch").length,
         noSummary: bills.filter(b => b.status === "no_summary").length,
         summaryOnly: summaryOnly.length,
-        newParties: new Set(bills.filter(b => b.newParty).map(b => b.party)).size
+        newParties: new Set(bills.filter(b => b.newParty).map(b => partyKey(b.party))).size
     };
     return { bills, summaryOnly, stats };
 }
