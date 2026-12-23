@@ -2564,11 +2564,11 @@ async function checkBills(){
         billPlan = plan;
         billFileName = purF.name;
         renderBillPreview(plan);
-        
+        $("billSaveBox").hidden = false;
     }catch(e){
         billPlan = null;
         $("billPreview").innerHTML = "";
-        $("billSaveBox").hidden = true;
+        
         showMsg($("billMsg"), e.message);
     }finally{
         btn.disabled = false;
