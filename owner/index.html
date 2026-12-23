@@ -2823,10 +2823,11 @@ function setupEvents(){
     });
 
     // Purchase bills preview
+    $("billSaveBtn").addEventListener("click", saveBills);
     $("billOpenBtn").addEventListener("click", openBillView);
     $("billBackBtn").addEventListener("click", showList);
     $("billCheckBtn").addEventListener("click", checkBills);
-    $("billSaveBtn").addEventListener("click", saveBills);
+    
 
     // Invoice match
     $("invOpenBtn").addEventListener("click", openInvoiceView);
