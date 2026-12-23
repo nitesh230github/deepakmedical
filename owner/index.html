@@ -241,8 +241,10 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         <input type="checkbox" id="billReplace" style="width:auto"> Totals badle hue bills ko update karo (default: skip)
     </label>
     <button id="billSaveBtn" style="margin-top:8px">💾 Confirm: database me save karo</button>
-    <button class="ghost small" id="billUndoBtn" style="margin-top:8px">↩ Aakhri save wapas lo</button>
-    </div>
+</div>
+<div style="margin-top:10px">
+    <button class="ghost small" id="billUndoBtn">↩ Aakhri save wapas lo</button>
+</div>
     <div id="billMsg"></div>
     <div id="billPreview"></div>
 </section>
@@ -2548,6 +2550,7 @@ async function checkBills(){
     const btn = $("billCheckBtn");
     btn.disabled = true;
     showMsg($("billMsg"), "");
+    $("billSaveBox").hidden = true;
     $("billPreview").innerHTML = `<div class="card muted">Check ho raha hai...</div>`;
     try{
         const parsed = parsePurchaseLines(await readSheet(purF));
@@ -2561,9 +2564,11 @@ async function checkBills(){
         billPlan = plan;
         billFileName = purF.name;
         renderBillPreview(plan);
+        
     }catch(e){
+        billPlan = null;
         $("billPreview").innerHTML = "";
-        $("billSaveBox").hidden = false;
+        $("billSaveBox").hidden = true;
         showMsg($("billMsg"), e.message);
     }finally{
         btn.disabled = false;
