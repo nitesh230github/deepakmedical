@@ -143,6 +143,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
         <button class="ghost small" id="billOpenBtn" style="margin-top:8px">🧾 Purchase bills</button>
         <button class="ghost small" id="supOpenBtn" style="margin-top:8px">🏪 Suppliers</button>
+        <button class="ghost small" id="supBuyerBtn" style="margin-top:8px">🛒 Buyers</button>
     </div>
     <div id="listMsg"></div>
     <div id="productList"></div>
@@ -276,7 +277,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
     <!-- Screen 1: party list -->
     <div id="supListBox">
         <div class="card" style="margin-top:8px">
-            <b>🏪 Suppliers (purchase)</b>
+            <b id="supTitle">🏪 Suppliers (purchase)</b>
             <input id="supSearch" type="search" placeholder="🔍 Party naam se dhundho..." autocomplete="off" style="margin-top:8px">
             <div class="row" style="margin-top:8px">
                 <select id="supSort" aria-label="Sort">
@@ -2805,7 +2806,8 @@ async function openSupView(type){
     $("listView").hidden = true;
     $("supView").hidden = false;
     supShowList();
-    $("supTitle").textContent = supDocType === "sale" ? "🛒 Buyers (sale)" : "🏪 Suppliers (purchase)";
+    const t = document.getElementById("supTitle");
+    if(t) t.textContent = supDocType === "sale" ? "🛒 Buyers (sale)" : "🏪 Suppliers (purchase)";
     $("supSearch").value = "";
     showMsg($("supMsg"), "");
     $("supList").innerHTML = `<div class="card muted">Load ho raha hai...</div>`;
