@@ -2800,11 +2800,13 @@ let supParties = [];        // view se aayi saari parties
 let supShown = 50;          // list me kitni dikh rahi hain
 const SUP_PAGE = 50;
 
-async function openSupView(){
-    supDocType = $("supType").value;
+async function openSupView(type){
+    supDocType = type === "sale" ? "sale" : "purchase";
     $("listView").hidden = true;
     $("supView").hidden = false;
     supShowList();
+    $("supTitle").textContent = supDocType === "sale" ? "🛒 Buyers (sale)" : "🏪 Suppliers (purchase)";
+    $("supSearch").value = "";
     showMsg($("supMsg"), "");
     $("supList").innerHTML = `<div class="card muted">Load ho raha hai...</div>`;
     try{
@@ -3000,6 +3002,13 @@ function renderBillDetail(bill, lines){
     $("bdBackBtn2").addEventListener("click", closeBillDetail);
 }
 
+
+function on(id, ev, fn){
+    const el = document.getElementById(id);
+    if(!el){ console.warn("Element nahi mila: " + id); return; }
+    el.addEventListener(ev, fn);
+}
+
 /* =========================================================
    9. INIT
 ========================================================= */
@@ -3128,26 +3137,27 @@ function setupEvents(){
     $("billBackBtn").addEventListener("click", showList);
     $("billCheckBtn").addEventListener("click", checkBills);
 
-    // Supplier dashboard
-    $("supType").addEventListener("change", openSupView);
-    $("supOpenBtn").addEventListener("click", openSupView);
-    $("supBackBtn").addEventListener("click", showList);
-    $("supBillsBackBtn").addEventListener("click", () => { supShowList(); window.scrollTo(0, 0); });
-    $("supSearch").addEventListener("input", () => { supShown = SUP_PAGE; renderSupList(); });
-    $("supSort").addEventListener("change", () => { supShown = SUP_PAGE; renderSupList(); });
-    $("supMoreBtn").addEventListener("click", () => { supShown += SUP_PAGE; renderSupList(); });
-    $("supList").addEventListener("click", e => {
+    // Supplier / Buyer dashboard
+    on("supOpenBtn", "click", () => openSupView("purchase"));
+    on("supBuyerBtn", "click", () => openSupView("sale"));
+    on("supBackBtn", "click", showList);
+    on("supBillsBackBtn", "click", () => { supShowList(); window.scrollTo(0, 0); });
+    on("supSearch", "input", () => { supShown = SUP_PAGE; renderSupList(); });
+    on("supSort", "change", () => { supShown = SUP_PAGE; renderSupList(); });
+    on("supMoreBtn", "click", () => { supShown += SUP_PAGE; renderSupList(); });
+    on("supList", "click", e => {
         const card = e.target.closest("[data-party]");
         if(card) openSupParty(Number(card.dataset.party));
     });
 
-    // Bill detail
-    $("bdBackBtn").addEventListener("click", closeBillDetail);
-    $("supBills").addEventListener("click", e => {
+   // Bill detail
+    on("bdBackBtn", "click", closeBillDetail);
+    on("supBills", "click", e => {
         const row = e.target.closest("[data-bill]");
         if(row) openBillDetail(Number(row.dataset.bill));
     });
-    
+
+   
 
     // Invoice match
     $("invOpenBtn").addEventListener("click", openInvoiceView);
