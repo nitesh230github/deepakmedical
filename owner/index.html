@@ -142,6 +142,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         <button class="ghost small" id="impOpenBtn" style="margin-top:8px">📦 Marg import</button>
         <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
         <button class="ghost small" id="billOpenBtn" style="margin-top:8px">🧾 Purchase bills</button>
+        <button class="ghost small" id="supOpenBtn" style="margin-top:8px">🏪 Suppliers</button>
     </div>
     <div id="listMsg"></div>
     <div id="productList"></div>
@@ -247,6 +248,40 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
 </div>
     <div id="billMsg"></div>
     <div id="billPreview"></div>
+</section>
+
+
+<section id="supView" hidden>
+    <button class="ghost small" id="supBackBtn">← Wapas list</button>
+
+    <!-- Screen 1: party list -->
+    <div id="supListBox">
+        <div class="card" style="margin-top:8px">
+            <b>🏪 Suppliers (purchase)</b>
+            <input id="supSearch" type="search" placeholder="🔍 Party naam se dhundho..." autocomplete="off" style="margin-top:8px">
+            <div class="row" style="margin-top:8px">
+                <select id="supSort" aria-label="Sort">
+                    <option value="amount">Sort: kul amount (zyada pehle)</option>
+                    <option value="date">Sort: aakhri bill (naya pehle)</option>
+                    <option value="name">Sort: naam (A-Z)</option>
+                </select>
+            </div>
+            <div class="muted" id="supCount" style="margin-top:6px"></div>
+        </div>
+        <div id="supList"></div>
+        <div id="supMoreBox" hidden style="text-align:center;margin:10px 0 30px">
+            <button class="ghost" id="supMoreBtn">Aur dikhao</button>
+        </div>
+    </div>
+
+    <!-- Screen 2: ek party ke bills -->
+    <div id="supBillsBox" hidden>
+        <button class="ghost small" id="supBillsBackBtn" style="margin-top:8px">← Sab suppliers</button>
+        <div class="card" id="supHead" style="margin-top:8px"></div>
+        <div id="supBills"></div>
+    </div>
+
+    <div id="supMsg"></div>
 </section>
 
 </main>
@@ -661,6 +696,7 @@ function showList(){
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
+    $("supView").hidden = true;
     $("buyView").hidden = true;
     $("billView").hidden = true;
     $("listView").hidden = false;
@@ -2565,6 +2601,7 @@ async function checkBills(){
         billFileName = purF.name;
         renderBillPreview(plan);
         $("billSaveBox").hidden = false;
+        
     }catch(e){
         billPlan = null;
         $("billPreview").innerHTML = "";
@@ -2707,6 +2744,112 @@ async function undoBillImport(){
     }
 }
 
+
+/* =========================================================
+   8i. SUPPLIER DASHBOARD (Phase 4, read-only)
+   - view purchase_party_summary se party list
+   - party click par us party ke bills (bills table se)
+========================================================= */
+let supParties = [];        // view se aayi saari parties
+let supShown = 50;          // list me kitni dikh rahi hain
+const SUP_PAGE = 50;
+
+async function openSupView(){
+    $("listView").hidden = true;
+    $("supView").hidden = false;
+    supShowList();
+    showMsg($("supMsg"), "");
+    $("supList").innerHTML = `<div class="card muted">Load ho raha hai...</div>`;
+    try{
+        supParties = await apiAll("purchase_party_summary?select=party_id,party_name,bill_count,total_amount,total_taxable,total_tax,last_bill_date,first_bill_date&order=total_amount.desc");
+        supShown = SUP_PAGE;
+        renderSupList();
+    }catch(e){
+        $("supList").innerHTML = "";
+        showMsg($("supMsg"), e.message);
+    }
+}
+
+function supShowList(){
+    $("supListBox").hidden = false;
+    $("supBillsBox").hidden = true;
+}
+
+/* Naam ke spaces/extra cheezein hatakar search */
+const supNorm = s => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+
+function supFiltered(){
+    const q = supNorm($("supSearch").value);
+    let list = supParties;
+    if(q){
+        const words = q.split(" ").filter(Boolean);
+        list = list.filter(p => { const h = supNorm(p.party_name); return words.every(w => h.includes(w)); });
+    }
+    const sort = $("supSort").value;
+    list = [...list];
+    if(sort === "amount") list.sort((a, b) => b.total_amount - a.total_amount);
+    else if(sort === "date") list.sort((a, b) => String(b.last_bill_date).localeCompare(String(a.last_bill_date)));
+    else list.sort((a, b) => a.party_name.localeCompare(b.party_name));
+    return list;
+}
+
+function renderSupList(){
+    const all = supFiltered();
+    const shown = all.slice(0, supShown);
+    const totalAmt = all.reduce((t, p) => t + Number(p.total_amount), 0);
+    $("supCount").textContent = `${all.length} parties · kul ${inr(totalAmt)}`;
+
+    $("supList").innerHTML = shown.map(p => `
+        <div class="card prod" data-party="${p.party_id}" style="cursor:pointer">
+            <div style="float:right;text-align:right;margin-left:10px">
+                <div style="font-weight:700">${inr(p.total_amount)}</div>
+                <div class="muted">${p.bill_count} bills</div>
+            </div>
+            <div class="nm">${esc(p.party_name)}</div>
+            <div class="muted">Aakhri bill: ${fmtDMY(p.last_bill_date)}</div>
+        </div>`).join("") || `<div class="card muted">Koi party nahi mili.</div>`;
+
+    const more = all.length - shown.length;
+    $("supMoreBox").hidden = more <= 0;
+    $("supMoreBtn").textContent = `Aur ${Math.min(SUP_PAGE, more)} dikhao (${more} baaki)`;
+}
+
+/* Ek party ke bills */
+async function openSupParty(partyId){
+    const party = supParties.find(p => p.party_id === partyId);
+    $("supListBox").hidden = true;
+    $("supBillsBox").hidden = false;
+    window.scrollTo(0, 0);
+    $("supHead").innerHTML = `<b>${esc(party ? party.party_name : "")}</b><div class="muted">Load ho raha hai...</div>`;
+    $("supBills").innerHTML = "";
+    try{
+        const bills = await apiAll(`bills?select=id,bill_no,bill_date,bill_total,taxable,tax,round_off,line_taxable&doc_type=eq.purchase&party_id=eq.${partyId}&order=bill_date.desc,bill_no.desc`);
+        const sum = k => bills.reduce((t, b) => t + Number(b[k] || 0), 0);
+        $("supHead").innerHTML = `
+            <b>${esc(party ? party.party_name : "")}</b>
+            <div class="grid" style="margin-top:8px">
+                <div><div class="muted">Bills</div><b>${bills.length}</b></div>
+                <div><div class="muted">Taxable</div><b>${inr(sum("taxable"))}</b></div>
+                <div><div class="muted">GST</div><b>${inr(sum("tax"))}</b></div>
+                <div><div class="muted">Kul total</div><b>${inr(sum("bill_total"))}</b></div>
+            </div>`;
+        $("supBills").innerHTML = `<div class="card"><div class="tbl-wrap"><table>
+            <tr><th>Date</th><th>Bill no</th><th>Taxable</th><th>GST</th><th>Round off</th><th>Total</th></tr>
+            ${bills.map(b => `<tr>
+                <td>${fmtDMY(b.bill_date)}</td>
+                <td><b>${esc(b.bill_no)}</b></td>
+                <td>${rs(b.taxable)}</td>
+                <td>${rs(b.tax)}</td>
+                <td>${rs(b.round_off)}</td>
+                <td><b>${rs(b.bill_total)}</b></td>
+            </tr>`).join("") || `<tr><td colspan="6" class="muted">Koi bill nahi.</td></tr>`}
+        </table></div></div>`;
+    }catch(e){
+        showMsg($("supMsg"), e.message);
+    }
+}
+
+
 /* =========================================================
    9. INIT
 ========================================================= */
@@ -2716,6 +2859,7 @@ function showLogin(msg){
     $("detailView").hidden = true;
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
+    $("supView").hidden = true;
     $("buyView").hidden = true;
     $("billView").hidden = true;
     $("loginView").hidden = false;
@@ -2832,6 +2976,18 @@ function setupEvents(){
     $("billOpenBtn").addEventListener("click", openBillView);
     $("billBackBtn").addEventListener("click", showList);
     $("billCheckBtn").addEventListener("click", checkBills);
+
+    // Supplier dashboard
+    $("supOpenBtn").addEventListener("click", openSupView);
+    $("supBackBtn").addEventListener("click", showList);
+    $("supBillsBackBtn").addEventListener("click", () => { supShowList(); window.scrollTo(0, 0); });
+    $("supSearch").addEventListener("input", () => { supShown = SUP_PAGE; renderSupList(); });
+    $("supSort").addEventListener("change", () => { supShown = SUP_PAGE; renderSupList(); });
+    $("supMoreBtn").addEventListener("click", () => { supShown += SUP_PAGE; renderSupList(); });
+    $("supList").addEventListener("click", e => {
+        const card = e.target.closest("[data-party]");
+        if(card) openSupParty(Number(card.dataset.party));
+    });
     
 
     // Invoice match
