@@ -2412,6 +2412,21 @@ function toIsoDate(v){
     return null;
 }
 
+/* "01-Apr-28" -> mahine ka aakhri din "2028-04-30" (product_batches ke expiry format jaisa) */
+function toExpiryMonthEnd(v){
+    if(typeof v === "number" && v > 20000){
+        const d = new Date(Math.round((v - 25569) * 86400000));
+        const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+        return isoOf(y, m, new Date(Date.UTC(y, m, 0)).getUTCDate());
+    }
+    const t = String(v ?? "").trim();
+    const m = t.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+    if(!m || BILL.MON[m[2].toLowerCase()] === undefined) return null;
+    let y = Number(m[3]); if(y < 100) y += 2000;
+    const mo = BILL.MON[m[2].toLowerCase()] + 1;
+    return isoOf(y, mo, new Date(Date.UTC(y, mo, 0)).getUTCDate());
+}
+
 /* Party naam report se hi lo. Comma, semicolon, extra spaces hatao, uppercase karo.
    "SETHI SURGICALS, REWA" -> "SETHI SURGICALS REWA" */
 function normParty(raw){
@@ -2439,6 +2454,7 @@ function parsePurchaseLines(aoa){
         const date = toIsoDate(get(r, "date"));
         if(!date) badDate++;
         const batch = mStr(get(r, "batch")).toUpperCase();
+        const expiry = toExpiryMonthEnd(get(r, "expirydate") || get(r, "expriydate"));
         const company = mStr(get(r, "companyname"));
         lines.push({
             bill,
@@ -2448,6 +2464,7 @@ function parsePurchaseLines(aoa){
             item_name: mStr(get(r, "itemname")),
             company: /^-?blank-?$/i.test(company) ? null : company,
             batch_no: (batch === "" || /^-+$/.test(batch)) ? "NO-BATCH" : batch,
+            expiry: expiry,
             qty: mNum(get(r, "qty")),
             free_qty: mNum(get(r, "freeqty")),
             rate: mNum(get(r, "rate")),
@@ -2685,7 +2702,7 @@ async function saveBills(){
     const replace = $("billReplace").checked;
     const targets = billPlan.bills.filter(b =>
         b.status === "ok" && b.date &&
-        (b.dbStatus === "new" || (replace && b.dbStatus === "changed")));
+        (b.dbStatus === "new" || (replace && b.dbStatus !== "new")));
     const blocked = billPlan.bills.filter(b => b.status !== "ok").length;
 
     if(!targets.length){
@@ -2709,7 +2726,7 @@ async function saveBills(){
             round_off: b.sumRef.round_off,
             lines: b.lines.map(l => ({
                 item_code: l.item_code, item_name: l.item_name, company: l.company,
-                batch_no: l.batch_no, qty: l.qty, free_qty: l.free_qty, rate: l.rate,
+                batch_no: l.batch_no, expiry: l.expiry, qty: l.qty, free_qty: l.free_qty, rate: l.rate,
                 scheme: l.scheme, discount_amt: l.discount_amt, amount: l.amount,
                 gst_pct: l.gst_pct, tax_amt: l.tax_amt, mrp: l.mrp, mrp_amt: l.mrp_amt
             }))
