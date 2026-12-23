@@ -284,6 +284,11 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
     <div id="supMsg"></div>
 </section>
 
+<section id="billDetailView" hidden>
+    <button class="ghost small" id="bdBackBtn">← Party ke bills par wapas</button>
+    <div id="bdBody" style="margin-top:8px"></div>
+</section>
+
 </main>
 
 <script>
@@ -700,6 +705,7 @@ function showList(){
     $("buyView").hidden = true;
     $("billView").hidden = true;
     $("listView").hidden = false;
+    $("billDetailView").hidden = true;
     if(listDirty){ reloadSummary().then(renderList).catch(() => {}); }
     renderList();
 }
@@ -2773,6 +2779,7 @@ async function openSupView(){
 function supShowList(){
     $("supListBox").hidden = false;
     $("supBillsBox").hidden = true;
+    
 }
 
 /* Naam ke spaces/extra cheezein hatakar search */
@@ -2832,10 +2839,11 @@ async function openSupParty(partyId){
                 <div><div class="muted">Taxable</div><b>${inr(sum("taxable"))}</b></div>
                 <div><div class="muted">GST</div><b>${inr(sum("tax"))}</b></div>
                 <div><div class="muted">Kul total</div><b>${inr(sum("bill_total"))}</b></div>
-            </div>`;
+            </div>
+            <div class="muted" style="margin-top:6px">Bill par click karo to poora bill khulega.</div>`;
         $("supBills").innerHTML = `<div class="card"><div class="tbl-wrap"><table>
             <tr><th>Date</th><th>Bill no</th><th>Taxable</th><th>GST</th><th>Round off</th><th>Total</th></tr>
-            ${bills.map(b => `<tr>
+            ${bills.map(b => `<tr data-bill="${b.id}" style="cursor:pointer">
                 <td>${fmtDMY(b.bill_date)}</td>
                 <td><b>${esc(b.bill_no)}</b></td>
                 <td>${rs(b.taxable)}</td>
@@ -2849,6 +2857,108 @@ async function openSupParty(partyId){
     }
 }
 
+/* =========================================================
+   8j. BILL DETAIL (Phase 5, read-only)
+   - Bill header bills table se, lines bill_lines se (sirf bill khulne par)
+   - Lines ka jod summary ke taxable / tax se match karke dikhata hai
+========================================================= */
+const fmtQty = v => {
+    const n = Number(v ?? 0);
+    return Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+};
+
+async function openBillDetail(billId){
+    $("supView").hidden = true;
+    $("billDetailView").hidden = false;
+    window.scrollTo(0, 0);
+    $("bdBody").innerHTML = `<div class="card muted">Bill load ho raha hai...</div>`;
+    try{
+        const [bill] = await api(`bills?id=eq.${billId}&select=id,bill_no,bill_date,bill_total,taxable,tax,round_off,parties(name)`);
+        if(!bill) throw new Error("Ye bill database me nahi mila");
+        const lines = await apiAll(
+            `bill_lines?bill_id=eq.${billId}&select=line_no,item_code,item_name,company,batch_no,expiry,qty,free_qty,rate,scheme,discount_amt,amount,gst_pct,tax_amt,mrp,mrp_amt&order=line_no.asc`
+        );
+        renderBillDetail(bill, lines);
+    }catch(e){
+        closeBillDetail();
+        showMsg($("supMsg"), e.message);
+    }
+}
+
+function closeBillDetail(){
+    $("billDetailView").hidden = true;
+    $("supView").hidden = false;
+    window.scrollTo(0, 0);
+}
+
+function renderBillDetail(bill, lines){
+    const r2sum = (arr, k) => r2(arr.reduce((t, l) => t + Number(l[k] || 0), 0));
+    const lineAmt = r2sum(lines, "amount");
+    const lineTax = r2sum(lines, "tax_amt");
+    const lineMrp = r2sum(lines, "mrp_amt");
+    const headTaxable = Number(bill.taxable), headTax = Number(bill.tax), headRo = Number(bill.round_off), headTotal = Number(bill.bill_total);
+
+    // Checks: lines vs header
+    const chk = (label, a, b) => {
+        const ok = Math.abs(a - b) <= BILL.TOL;
+        return `<div style="margin-top:4px">${ok ? "✔" : "✘"} ${label}: lines <b>${rs(a)}</b>, bill <b>${rs(b)}</b>${ok ? "" : ` <span class="exp-bad">farak ${rs(r2(a - b))}</span>`}</div>`;
+    };
+    const totalOk = Math.abs(r2(headTaxable + headTax + headRo) - headTotal) <= 0.01;
+
+    const rows = lines.map((l, i) => `<tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(l.item_name)}</b><div class="muted">${esc(l.item_code)} · ${esc(l.company) || "-"}</div></td>
+        <td>${esc(l.batch_no)}</td>
+        <td>${fmtExpiry(l.expiry)}</td>
+        <td><b>${fmtQty(l.qty)}</b></td>
+        <td>${fmtQty(l.free_qty)}</td>
+        <td>${rs(l.rate)}</td>
+        <td>${Number(l.discount_amt) ? rs(l.discount_amt) : "-"}</td>
+        <td>${Number(l.scheme) ? rs(l.scheme) : "-"}</td>
+        <td>${l.gst_pct ? l.gst_pct + "%" : "-"}</td>
+        <td>${rs(l.mrp)}</td>
+        <td>${rs(l.amount)}</td>
+        <td>${rs(l.tax_amt)}</td>
+        <td><b>${rs(r2(Number(l.amount) + Number(l.tax_amt)))}</b></td>
+    </tr>`).join("");
+
+    $("bdBody").innerHTML = `
+        <div class="card">
+            <button class="ghost small" id="bdBackBtn2" style="margin-bottom:8px">← Wapas</button>
+            <div style="font-weight:700;font-size:17px">${esc(bill.parties ? bill.parties.name : "")}</div>
+            <div class="muted">Bill no. <b>${esc(bill.bill_no)}</b> · ${fmtDMY(bill.bill_date)} · ${lines.length} lines</div>
+            <div class="grid" style="margin-top:10px">
+                <div><div class="muted">Taxable</div><b>${rs(headTaxable)}</b></div>
+                <div><div class="muted">GST</div><b>${rs(headTax)}</b></div>
+                <div><div class="muted">Round off</div><b>${rs(headRo)}</b></div>
+                <div><div class="muted">Bill total</div><b>${rs(headTotal)}</b></div>
+            </div>
+            <div class="calc" style="font-size:13px">
+                <b>Summary se match</b>
+                ${chk("Taxable", lineAmt, headTaxable)}
+                ${chk("GST", lineTax, headTax)}
+                <div style="margin-top:4px">${totalOk ? "✔" : "✘"} Taxable + GST + round off = bill total</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <b>Items</b>
+            <div class="tbl-wrap"><table>
+                <tr><th>#</th><th>Product</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Free</th><th>Rate</th><th>Disc ₹</th><th>Scheme</th><th>GST</th><th>MRP</th><th>Taxable</th><th>GST ₹</th><th>Line total</th></tr>
+                ${rows || `<tr><td colspan="14" class="muted">Is bill ki koi line nahi mili.</td></tr>`}
+                ${lines.length ? `<tr>
+                    <td colspan="10"><b>Jod</b></td>
+                    <td><b>${rs(lineMrp)}</b></td>
+                    <td><b>${rs(lineAmt)}</b></td>
+                    <td><b>${rs(lineTax)}</b></td>
+                    <td><b>${rs(r2(lineAmt + lineTax))}</b></td>
+                </tr>` : ""}
+            </table></div>
+            <div class="muted" style="margin-top:6px">MRP column ka jod sirf jaankari ke liye hai, bill total mein nahi jod te.</div>
+        </div>`;
+
+    $("bdBackBtn2").addEventListener("click", closeBillDetail);
+}
 
 /* =========================================================
    9. INIT
@@ -2863,6 +2973,7 @@ function showLogin(msg){
     $("buyView").hidden = true;
     $("billView").hidden = true;
     $("loginView").hidden = false;
+    $("billDetailView").hidden = true;
     showMsg($("loginMsg"), msg || "");
 }
 
@@ -2987,6 +3098,13 @@ function setupEvents(){
     $("supList").addEventListener("click", e => {
         const card = e.target.closest("[data-party]");
         if(card) openSupParty(Number(card.dataset.party));
+    });
+
+    // Bill detail
+    $("bdBackBtn").addEventListener("click", closeBillDetail);
+    $("supBills").addEventListener("click", e => {
+        const row = e.target.closest("[data-bill]");
+        if(row) openBillDetail(Number(row.dataset.bill));
     });
     
 
