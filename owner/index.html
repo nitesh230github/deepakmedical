@@ -141,6 +141,7 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
         <button class="ghost small" id="buyOpenBtn" style="margin-top:8px">🛒 Buy order</button>
         <button class="ghost small" id="impOpenBtn" style="margin-top:8px">📦 Marg import</button>
         <button class="ghost small" id="invOpenBtn" style="margin-top:8px">🧾 Invoice match</button>
+        <button class="ghost small" id="billOpenBtn" style="margin-top:8px">🧾 Purchase bills</button>
     </div>
     <div id="listMsg"></div>
     <div id="productList"></div>
@@ -222,6 +223,21 @@ details summary{ cursor:pointer; color:var(--green); margin:10px 0 6px; }
     <div id="detailMsg"></div>
     <div id="siteMsg"></div>
     <div id="detailBody"></div>
+</section>
+
+<section id="billView" hidden>
+    <button class="ghost small" id="billBackBtn">← Wapas list</button>
+    <div class="card" style="margin-top:8px">
+        <b>🧾 Purchase bills (preview)</b>
+        <div class="muted">Purchase report aur purchase bill summary dono daalo. Kuch save nahi hoga, sirf check hoga.</div>
+        <div class="row" style="margin-top:8px">
+            <div><label>1) Purchase report (line-wise, zaroori)</label><input type="file" id="billPurFile" accept=".xls,.xlsx"></div>
+            <div><label>2) Purchase bill summary (zaroori)</label><input type="file" id="billSumFile" accept=".xls,.xlsx"></div>
+        </div>
+        <button id="billCheckBtn" style="margin-top:10px">Check karo</button>
+    </div>
+    <div id="billMsg"></div>
+    <div id="billPreview"></div>
 </section>
 
 </main>
@@ -637,6 +653,7 @@ function showList(){
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
     $("buyView").hidden = true;
+    $("billView").hidden = true;
     $("listView").hidden = false;
     if(listDirty){ reloadSummary().then(renderList).catch(() => {}); }
     renderList();
@@ -2293,6 +2310,300 @@ async function setMinQty(raw){
 
 
 /* =========================================================
+   8g. PURCHASE BILLS - PREVIEW (Phase 2: sirf dikhata hai, save nahi)
+   ---------------------------------------------------------
+   Purchase report (line-wise) + purchase bill summary padhta hai,
+   bills banata hai, summary ke taxable se match karta hai, aur
+   database me pehle se maujood bills se milakar preview dikhata hai.
+   Save ka kaam Phase 3 me hoga.
+========================================================= */
+const BILL = { TOL: 1.00, MON: { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 } };
+
+/* Header ka naam: "Bill No" -> "billno", "GST %" -> "gst%" */
+const hnorm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9%]/g, "");
+
+/* Header wali row dhoondho; us row mein zaroori columns hon to uska column map do */
+function findHeader(aoa, must){
+    for(let i = 0; i < Math.min(aoa.length, 30); i++){
+        const h = aoa[i].map(hnorm);
+        if(must.every(m => h.includes(m))){
+            const col = {};
+            h.forEach((k, idx) => { if(k && col[k] === undefined) col[k] = idx; });
+            return { index: i, col };
+        }
+    }
+    return null;
+}
+
+/* Y, M, D -> "2026-04-09" (galat tarikh ho to null) */
+function isoOf(y, m, d){
+    const Y = Number(y), M = Number(m), D = Number(d);
+    const dt = new Date(Date.UTC(Y, M - 1, D));
+    if(dt.getUTCMonth() !== M - 1 || dt.getUTCDate() !== D) return null;
+    return `${Y}-${String(M).padStart(2, "0")}-${String(D).padStart(2, "0")}`;
+}
+
+/* "09-Apr-2026", "09-04-2026", Excel serial ya Date object -> "2026-04-09" */
+function toIsoDate(v){
+    if(v instanceof Date && !isNaN(v)) return isoOf(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    if(typeof v === "number" && v > 20000){
+        const d = new Date(Math.round((v - 25569) * 86400000));
+        return isoOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    }
+    const t = String(v ?? "").trim();
+    let m = t.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+    if(m && BILL.MON[m[2].toLowerCase()] !== undefined) return isoOf(m[3], BILL.MON[m[2].toLowerCase()] + 1, m[1]);
+    m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);            // dd-mm-yyyy
+    if(m) return isoOf(m[3], m[2], m[1]);
+    return null;
+}
+
+/* "CASH (INDERRAJ AND COMPANY)" -> "INDERRAJ AND COMPANY" */
+function normParty(raw){
+    let s = String(raw ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+    const m = s.match(/^CASH\s*\((.*)\)$/);
+    if(m) s = m[1].trim();
+    return s;
+}
+
+const normBill = raw => String(raw ?? "").trim().toUpperCase();
+
+/* ---------- PARSE 1: Purchase report (line-wise) ---------- */
+function parsePurchaseLines(aoa){
+    const h = findHeader(aoa, ["billno", "partyname", "itemname", "amount"]);
+    if(!h) throw new Error("Ye purchase report nahi lagti: Bill No, Party Name, Item Name, Amount columns nahi mile.");
+    const c = h.col;
+    const get = (r, k) => c[k] === undefined ? "" : r[c[k]];
+
+    const lines = [];
+    let badDate = 0;
+    for(const r of aoa.slice(h.index + 1)){
+        const bill = normBill(get(r, "billno"));
+        if(!bill) continue;                                     // khaali / total wali line
+        const date = toIsoDate(get(r, "date"));
+        if(!date) badDate++;
+        const batch = mStr(get(r, "batch")).toUpperCase();
+        const company = mStr(get(r, "companyname"));
+        lines.push({
+            bill,
+            party: normParty(get(r, "partyname")),
+            date,
+            item_code: mStr(get(r, "itemcode")),
+            item_name: mStr(get(r, "itemname")),
+            company: /^-?blank-?$/i.test(company) ? null : company,
+            batch_no: (batch === "" || /^-+$/.test(batch)) ? "NO-BATCH" : batch,
+            qty: mNum(get(r, "qty")),
+            free_qty: mNum(get(r, "freeqty")),
+            rate: mNum(get(r, "rate")),
+            scheme: mNum(get(r, "scheme")),
+            discount_amt: mNum(get(r, "discount")),
+            amount: mNum(get(r, "amount")),
+            gst_pct: mNum(get(r, "gst%")),
+            tax_amt: mNum(get(r, "taxamount")),
+            mrp: mNum(get(r, "mrp")),
+            mrp_amt: mNum(get(r, "mrpamt"))
+        });
+    }
+    if(!lines.length) throw new Error("Purchase report me koi bill line nahi mili.");
+    return { lines, badDate };
+}
+
+/* ---------- PARSE 2: Purchase bill summary ---------- */
+function parseBillSummary(aoa){
+    const h = findHeader(aoa, ["billno", "partyname", "taxable"]);
+    if(!h) throw new Error("Ye bill summary nahi lagti: billno, partyname, taxable columns nahi mile.");
+    const c = h.col;
+    const get = (r, k) => c[k] === undefined ? "" : r[c[k]];
+
+    const rows = [];
+    for(const r of aoa.slice(h.index + 1)){
+        const bill = normBill(get(r, "billno"));
+        if(!bill) continue;                                     // total wali line
+        rows.push({
+            bill,
+            party: normParty(get(r, "partyname")),
+            date: toIsoDate(get(r, "date")),
+            bill_total: mNum(get(r, "billamt")),
+            taxable: mNum(get(r, "taxable")),
+            tax: mNum(get(r, "tax")),
+            round_off: mNum(get(r, "roff"))
+        });
+    }
+    if(!rows.length) throw new Error("Bill summary me koi bill nahi mila.");
+    return rows;
+}
+
+/* ---------- PLAN: lines + summary + database se milakar preview ---------- */
+function buildBillPlan(lines, summaries, partyRows, billRows){
+    const partyById = new Map(partyRows.map(p => [p.id, p.name]));
+    const partyNames = new Set(partyRows.map(p => p.name));
+    const dbMap = new Map(billRows.map(b => [b.bill_no + "|" + (partyById.get(b.party_id) || ""), b]));
+    const sumMap = new Map(summaries.map(s => [s.bill + "|" + s.party, s]));
+
+    // 1) Lines ko bill ke hisaab se jodo
+    const groups = new Map();
+    for(const l of lines){
+        const key = l.bill + "|" + l.party;
+        let g = groups.get(key);
+        if(!g){
+            g = { key, bill: l.bill, party: l.party, date: null, lines: [], dateConflict: false, noDate: false };
+            groups.set(key, g);
+        }
+        if(l.date){
+            if(!g.date) g.date = l.date;
+            else if(g.date !== l.date) g.dateConflict = true;
+        }else g.noDate = true;
+        g.lines.push(l);
+    }
+
+    // 2) Har bill ko summary se match karo
+    const bills = [];
+    for(const g of groups.values()){
+        const s = sumMap.get(g.key) || null;
+        const lineSum = r2(g.lines.reduce((t, l) => t + l.amount, 0));
+        const lineTax = r2(g.lines.reduce((t, l) => t + l.tax_amt, 0));
+        const diff = s ? r2(lineSum - s.taxable) : null;
+        const warn = [];
+
+        if(!s) warn.push("Summary file mein ye bill nahi mila");
+        else{
+            if(Math.abs(diff) > BILL.TOL) warn.push(`Lines ka taxable ${inr(lineSum)}, summary ka ${inr(s.taxable)}`);
+            if(Math.abs(r2(s.taxable + s.tax + s.round_off) - s.bill_total) > 0.01)
+                warn.push("Summary me taxable + tax + roff, bill total se match nahi");
+            if(s.date && g.date && s.date !== g.date) warn.push("Line aur summary ki date alag hai");
+        }
+        if(g.dateConflict) warn.push("Is bill ki lines me alag-alag dates hain");
+        if(g.noDate) warn.push("Kuch lines me date nahi mili");
+
+        const status = !s ? "no_summary" : (Math.abs(diff) > BILL.TOL ? "mismatch" : "ok");
+
+        const db = dbMap.get(g.key) || null;
+        let dbStatus = "new";
+        if(db){
+            dbStatus = (s && Math.abs(Number(db.bill_total) - s.bill_total) > 0.01) ? "changed" : "exists";
+        }
+
+        bills.push({
+            key: g.key, bill: g.bill, party: g.party,
+            date: g.date || (s ? s.date : null),
+            lineCount: g.lines.length, lineSum, lineTax,
+            hasSummary: !!s,
+            summaryTaxable: s ? s.taxable : null,
+            summaryTotal: s ? s.bill_total : null,
+            diff, status, dbStatus,
+            newParty: !partyNames.has(g.party),
+            warn
+        });
+    }
+    bills.sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.bill.localeCompare(b.bill));
+
+    // 3) Summary me hai, report me nahi
+    const summaryOnly = summaries.filter(s => !groups.has(s.bill + "|" + s.party));
+
+    const stats = {
+        lineRows: lines.length,
+        reportBills: bills.length,
+        summaryBills: summaries.length,
+        newBills: bills.filter(b => b.dbStatus === "new").length,
+        existBills: bills.filter(b => b.dbStatus !== "new").length,
+        changedBills: bills.filter(b => b.dbStatus === "changed").length,
+        mismatch: bills.filter(b => b.status === "mismatch").length,
+        noSummary: bills.filter(b => b.status === "no_summary").length,
+        summaryOnly: summaryOnly.length,
+        newParties: new Set(bills.filter(b => b.newParty).map(b => b.party)).size
+    };
+    return { bills, summaryOnly, stats };
+}
+
+/* ---------- Screen ---------- */
+function openBillView(){
+    $("listView").hidden = true;
+    $("billView").hidden = false;
+    showMsg($("billMsg"), "");
+    $("billPreview").innerHTML = "";
+}
+
+async function checkBills(){
+    const purF = $("billPurFile").files[0];
+    const sumF = $("billSumFile").files[0];
+    if(!purF || !sumF){ showMsg($("billMsg"), "Dono files chuno (purchase report + bill summary)"); return; }
+
+    const btn = $("billCheckBtn");
+    btn.disabled = true;
+    showMsg($("billMsg"), "");
+    $("billPreview").innerHTML = `<div class="card muted">Check ho raha hai...</div>`;
+    try{
+        const parsed = parsePurchaseLines(await readSheet(purF));
+        const summaries = parseBillSummary(await readSheet(sumF));
+        const [partyRows, billRows] = await Promise.all([
+            apiAll("parties?select=id,name&order=id.asc"),
+            apiAll("bills?select=id,bill_no,bill_total,party_id,bill_date&doc_type=eq.purchase&order=id.asc")
+        ]);
+        const plan = buildBillPlan(parsed.lines, summaries, partyRows, billRows);
+        plan.badDate = parsed.badDate;
+        renderBillPreview(plan);
+    }catch(e){
+        $("billPreview").innerHTML = "";
+        showMsg($("billMsg"), e.message);
+    }finally{
+        btn.disabled = false;
+    }
+}
+
+function renderBillPreview(plan){
+    const st = plan.stats;
+    const card = (t, v, sub) => `<div class="card" style="margin:0"><div class="muted">${t}</div><b>${v}</b>${sub ? `<div class="muted">${sub}</div>` : ""}</div>`;
+
+    const cards = `<div class="grid" style="margin-top:8px">
+        ${card("Report me bills", st.reportBills, `${st.lineRows} lines`)}
+        ${card("Naye bills", st.newBills, "save hone layak")}
+        ${card("Pehle se maujood", st.existBills, "Phase 3 mein skip ya update")}
+        ${card("Totals badle hue", st.changedBills, "database se alag")}
+        ${card("Taxable mismatch", st.mismatch, "lines ≠ summary")}
+        ${card("Summary me nahi", st.noSummary + st.summaryOnly, `report me ${st.noSummary}, summary me ${st.summaryOnly}`)}
+        ${card("Naye parties", st.newParties, "")}
+    </div>`;
+
+    const shown = plan.bills.slice(0, 300);
+    const rows = shown.map(b => {
+        const bad = b.status !== "ok";
+        const stTxt = b.status === "ok" ? "✔ match" : b.status === "mismatch" ? "✘ farak" : "⚠ summary me nahi";
+        const dbTxt = b.dbStatus === "new" ? "naya" : b.dbStatus === "exists" ? "maujood" : "maujood, totals badle";
+        return `<tr style="${bad ? "color:var(--red)" : ""}">
+            <td>${fmtDMY(b.date)}</td>
+            <td><b>${esc(b.bill)}</b></td>
+            <td>${esc(b.party)} ${b.newParty ? `<span class="chip ethical">naya party</span>` : ""}</td>
+            <td>${b.lineCount}</td>
+            <td>${rs(b.lineSum)}</td>
+            <td>${b.hasSummary ? rs(b.summaryTaxable) : "-"}</td>
+            <td>${b.diff === null ? "-" : rs(b.diff)}</td>
+            <td>${stTxt}</td>
+            <td>${dbTxt}</td>
+        </tr>`;
+    }).join("");
+
+    const table = `<div class="card">
+        <b>Bills (tarikh ke hisaab se)</b>
+        <div class="tbl-wrap"><table>
+            <tr><th>Date</th><th>Bill no</th><th>Party</th><th>Lines</th><th>Lines ka taxable</th><th>Summary taxable</th><th>Farak</th><th>Status</th><th>Database</th></tr>
+            ${rows || `<tr><td colspan="9" class="muted">Koi bill nahi.</td></tr>`}
+        </table></div>
+        ${plan.bills.length > shown.length ? `<div class="muted" style="margin-top:6px">Pehle ${shown.length} dikha rahe hain (kul ${plan.bills.length}).</div>` : ""}
+    </div>`;
+
+    const warnBills = plan.bills.filter(b => b.warn.length);
+    const warnHTML = warnBills.length ? `<details class="card"><summary>Chetavni (${warnBills.length} bills)</summary>
+        ${warnBills.map(b => `<div style="margin-top:6px"><b>${esc(b.bill)}</b> · ${esc(b.party)}<br>${b.warn.map(w => `<span class="muted">• ${esc(w)}</span>`).join("<br>")}</div>`).join("")}
+    </details>` : "";
+
+    const onlySumHTML = plan.summaryOnly.length ? listHTML("Summary me hai, purchase report me nahi",
+        plan.summaryOnly.map(s => `${s.bill} · ${s.party} · ${inr(s.taxable)}`)) : "";
+
+    $("billPreview").innerHTML = cards + table + warnHTML + onlySumHTML +
+        `<div class="muted" style="margin-top:8px">Ye sirf preview hai. Kuch save nahi hua.</div>`;
+}
+
+/* =========================================================
    9. INIT
 ========================================================= */
 function showLogin(msg){
@@ -2302,6 +2613,7 @@ function showLogin(msg){
     $("invoiceView").hidden = true;
     $("importView").hidden = true;
     $("buyView").hidden = true;
+    $("billView").hidden = true;
     $("loginView").hidden = false;
     showMsg($("loginMsg"), msg || "");
 }
@@ -2409,6 +2721,11 @@ function setupEvents(){
         else if(e.target.id === "impCancelBtn"){ impPlan = null; $("impPreview").innerHTML = ""; }
         else if(e.target.id === "impUndoBtn") undoImport();
     });
+
+    // Purchase bills preview
+    $("billOpenBtn").addEventListener("click", openBillView);
+    $("billBackBtn").addEventListener("click", showList);
+    $("billCheckBtn").addEventListener("click", checkBills);
 
     // Invoice match
     $("invOpenBtn").addEventListener("click", openInvoiceView);
